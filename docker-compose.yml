@@ -31,13 +31,13 @@ services:
     volumes: [ollama_data:/root/.ollama]
 
   api:
-    build: ./backend
+    build: ../safelens-backend
     env_file: .env
     ports: ["8000:8000"]
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_started }
-    volumes: ["./backend/app:/code/app"]
+    volumes: ["../safelens-backend/app:/code/app"]
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 volumes:

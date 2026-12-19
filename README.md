@@ -1,27 +1,25 @@
-# SafeLens — plateforme IA d'inspection et de gestion HSE
+# SafeLens — Project Hub
+AI-powered HSE inspection platform (ETAP PFE). This repo holds docs, the full-stack Docker Compose, and AI training scripts.
 
-Monorepo du PFE (ETAP). Mobile (Flutter) pour le terrain, back-office web (React) pour les managers, API FastAPI, pipeline IA (YOLO11, Whisper, LLM via Ollama).
+| Repo | Role |
+|---|---|
+| [safelens-backend](https://github.com/RayenKnani01/safelens-backend) | FastAPI API, models, AI workers |
+| [safelens-web](https://github.com/RayenKnani01/safelens-web) | React back-office |
+| [safelens-mobile](https://github.com/RayenKnani01/safelens-mobile) | Flutter field app |
 
-## Structure
-| Dossier | Contenu |
-| --- | --- |
-| `backend/` | API FastAPI, modèles SQLAlchemy, tâches IA |
-| `web/` | Back-office React + Vite + TypeScript |
-| `mobile/` | Application Flutter (Android) |
-| `ai/` | Données, entraînement YOLO, tests Whisper/LLM |
-| `docs/` | Conception, UML, checklist des sprints |
-
-## Démarrage rapide
-```bash
-cp .env.example .env
-docker compose up -d            # PostgreSQL+pgvector, Redis, MinIO, Ollama, API
-curl http://localhost:8000/health
+## Run the full stack
+Clone all repos side by side:
 ```
-- API : http://localhost:8000/docs
-- MinIO : http://localhost:9001 (minioadmin / minioadmin)
-
-Web : `cd web && npm install && npm run dev` → http://localhost:5173
-Mobile : voir `mobile/README.md`.
-
-## Branches
-`main` (stable) ← `dev` ← `feature/<nom>` · une pull request par fonctionnalité.
+workspace/
+  safelens/            # this hub
+  safelens-backend/
+  safelens-web/
+  safelens-mobile/
+```
+```bash
+cd safelens
+cp .env.example .env
+docker compose up -d        # API on http://localhost:8000/health
+docker compose exec ollama ollama pull qwen2.5:3b
+```
+Git flow in every repo: `feature/xxx` → `dev` → `main`.
