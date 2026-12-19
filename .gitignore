@@ -1,0 +1,16 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+.dart_tool/
+build/
+*.iml
+.idea/
+.vscode/
+ai/datasets/*/
+ai/runs/
+*.pt
+*.tflite
+*.tsbuildinfo
