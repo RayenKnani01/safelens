@@ -26,6 +26,17 @@ Copier ensuite `best.pt` vers `ai/service/models/safelens_yolo11n.pt` : le servi
 Le script de fusion relie les classes par leur nom (`SYNONYMS`), lit les exports YOLO et COCO, convertit les
 polygones en boîtes, met 10 % du train de côté quand un jeu n'a pas de test, et affiche les boîtes par classe.
 
+## Résultats
+
+| Version | Données | mAP@0.5 (test) | Par classe (mAP@0.5) |
+| --- | --- | --- | --- |
+| v1 — 20/12/2026, YOLO11n, 40 époques, RTX 3050 | casques, chantier (Roboflow), feu/fumée DBA | **0,53** | casque 0,89 · sans casque 0,87 · fumée 0,96 · feu 0,72 · gilet 0,25 · personne 0,00 · sans gilet 0,00 |
+| v2 — en cours | v1 + Construction-PPE (Ultralytics) | — | — |
+
+v1 atteint la cible (0,80) sur les classes bien couvertes (casques, fumée) ; la moyenne est tirée vers le bas par
+« personne », « gilet » et « sans gilet », presque absents des données v1 (42, 45 et 21 boîtes). v2 ajoute
+1 823 personnes, 1 384 gilets et 417 « sans gilet ». « Déversement » : aucune donnée ouverte sans compte pour l'instant.
+
 ## Critère de recette
 mAP@0.5 ≥ 0,80 sur le jeu de test (cahier des charges, §11). Citer chaque jeu de données (CC BY 4.0) dans le rapport.
 YOLO est sous licence AGPL-3.0 : à revoir avant un usage interne en production.

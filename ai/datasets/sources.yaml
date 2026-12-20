@@ -19,6 +19,12 @@ datasets:
     classes: flame -> fire, smoke
     parts_used: train / val / test (3 846 images)
     license: aucune licence déclarée en amont ; usage « recherche » — acceptable pour le PFE, à revoir avant un usage industriel
+  - name: construction_ppe
+    source: https://docs.ultralytics.com/datasets/detect/construction-ppe
+    origin: Ultralytics Construction-PPE (novembre 2026), téléchargé par ultralytics
+    classes: Person -> person, helmet, no_helmet, vest, no_vest (+ gants, bottes, lunettes, chariot ignorés)
+    parts_used: train / val (1 000 images)
+    license: CC BY 4.0
 gaps:
   - class: spill
     note: >
