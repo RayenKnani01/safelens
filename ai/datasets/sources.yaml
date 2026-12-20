@@ -1,0 +1,23 @@
+# Jeux de données publics à télécharger (format "YOLOv8") — gratuits, licence à citer.
+# Pour chaque jeu, sur Roboflow Universe : Dataset → Download Dataset → format YOLOv8 → "show download code",
+# puis recopiez workspace / project / version ci-dessous.
+# Cherchez par exemple : "construction site safety", "hard hat workers", "fire smoke detection", "oil spill".
+datasets:
+  - name: ppe                    # casques, gilets, personnes
+    workspace: TODO
+    project: TODO
+    version: 1
+    license: CC BY 4.0           # vérifier sur la page du jeu
+    citation: TODO               # copier la citation proposée par Roboflow
+  - name: fire_smoke
+    workspace: TODO
+    project: TODO
+    version: 1
+    license: CC BY 4.0
+    citation: TODO
+  - name: spill                  # fuites et déversements
+    workspace: TODO
+    project: TODO
+    version: 1
+    license: CC BY 4.0
+    citation: TODO
