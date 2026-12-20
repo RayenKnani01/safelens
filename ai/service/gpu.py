@@ -14,12 +14,28 @@ log = logging.getLogger("safelens.ai.gpu")
 
 
 def add_cuda_dlls() -> None:
-    """Windows : rend visibles les DLL CUDA installées par pip (nvidia-cublas-cu12, nvidia-cudnn-cu12)."""
+    """Windows : charge une seule fois les DLL CUDA installées par pip (nvidia-cublas-cu12, nvidia-cudnn-cu12).
+
+    Whisper (CTranslate2) et YOLO (PyTorch) doivent partager le MÊME cuDNN : PyTorch embarque le sien, plus ancien,
+    et deux versions dans un même processus le font planter (« Could not load symbol cudnnGetLibConfig »).
+    On précharge donc la version pip avant tout import de torch ; Windows réutilise ensuite ces modules déjà chargés.
+    """
     if sys.platform != "win32":
         return
-    for d in glob.glob(os.path.join(sys.prefix, "Lib", "site-packages", "nvidia", "*", "bin")):
+    import ctypes
+
+    root = os.path.join(sys.prefix, "Lib", "site-packages", "nvidia")
+    for d in glob.glob(os.path.join(root, "*", "bin")):
         os.add_dll_directory(d)
         os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
+    order = ["cublas", "cudnn"]  # cuBLAS d'abord : cuDNN en dépend
+    for lib in order:
+        dlls = sorted(glob.glob(os.path.join(root, lib, "bin", "*.dll")), key=lambda p: (not os.path.basename(p).startswith(("cublasLt", "cudnn64")), p))
+        for dll in dlls:
+            try:
+                ctypes.WinDLL(dll)
+            except OSError as e:  # une DLL optionnelle absente : on continue
+                log.debug("DLL CUDA non chargée %s : %s", dll, e)
 
 
 def cuda_devices() -> int:

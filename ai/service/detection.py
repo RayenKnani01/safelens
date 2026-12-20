@@ -49,7 +49,7 @@ class YoloDetector:
 
     def detect(self, path: str) -> dict[str, Any]:
         with self.lock:
-            r = self.model.predict(path, conf=CONF, device=self.device, half=self.device != "cpu", verbose=False)[0]
+            r = self.model.predict(path, conf=CONF, device=self.device, verbose=False)[0]
         h, w = r.orig_shape
         dets = []
         for b in r.boxes:
