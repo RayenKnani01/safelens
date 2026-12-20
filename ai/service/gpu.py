@@ -14,28 +14,24 @@ log = logging.getLogger("safelens.ai.gpu")
 
 
 def add_cuda_dlls() -> None:
-    """Windows : charge une seule fois les DLL CUDA installées par pip (nvidia-cublas-cu12, nvidia-cudnn-cu12).
+    """Windows : Whisper (CTranslate2) et YOLO (PyTorch) doivent partager le MÊME cuDNN.
 
-    Whisper (CTranslate2) et YOLO (PyTorch) doivent partager le MÊME cuDNN : PyTorch embarque le sien, plus ancien,
-    et deux versions dans un même processus le font planter (« Could not load symbol cudnnGetLibConfig »).
-    On précharge donc la version pip avant tout import de torch ; Windows réutilise ensuite ces modules déjà chargés.
+    Deux versions de cuDNN dans un même processus le font planter (« Could not load symbol cudnnGetLibConfig »,
+    « WinError 127 … cudnn_cnn64_9.dll »). Si PyTorch est installé, on l'importe en premier : il charge ses propres
+    DLL CUDA (cuBLAS, cuDNN 9), que CTranslate2 réutilise ensuite. Sans PyTorch, on rend visibles les DLL
+    installées par pip (nvidia-cublas-cu12, nvidia-cudnn-cu12).
     """
     if sys.platform != "win32":
         return
-    import ctypes
+    try:
+        import torch  # noqa: F401 - charge torch/lib/*.dll
 
-    root = os.path.join(sys.prefix, "Lib", "site-packages", "nvidia")
-    for d in glob.glob(os.path.join(root, "*", "bin")):
+        return
+    except Exception:  # noqa: BLE001 - pas de PyTorch (service sans détection)
+        pass
+    for d in glob.glob(os.path.join(sys.prefix, "Lib", "site-packages", "nvidia", "*", "bin")):
         os.add_dll_directory(d)
         os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
-    order = ["cublas", "cudnn"]  # cuBLAS d'abord : cuDNN en dépend
-    for lib in order:
-        dlls = sorted(glob.glob(os.path.join(root, lib, "bin", "*.dll")), key=lambda p: (not os.path.basename(p).startswith(("cublasLt", "cudnn64")), p))
-        for dll in dlls:
-            try:
-                ctypes.WinDLL(dll)
-            except OSError as e:  # une DLL optionnelle absente : on continue
-                log.debug("DLL CUDA non chargée %s : %s", dll, e)
 
 
 def cuda_devices() -> int:
