@@ -122,3 +122,36 @@ def test_detect_empty_image():
 def test_health_reports_models():
     h = client().get("/health").json()
     assert "detector" in h and "llm" in h
+
+
+def test_report_without_any_observation_does_not_invent_a_risk():
+    c = client({report.get_llm: lambda: FakeLlm({**GOOD, "probability": 5, "consequence": 5})})
+    p = c.post("/report", json={"transcript": "", "detections": []}).json()["proposal"]
+    assert (p["probability"], p["consequence"]) == (1, 1)
+    assert "à préciser" in p["risk_justification"]
+
+
+def test_report_keeps_risk_when_there_is_evidence_and_asks_for_a_justification():
+    llm = FakeLlm({**GOOD, "risk_justification": "Fuite active, opérateurs exposés."})
+    p = client({report.get_llm: lambda: llm}).post("/report", json={"transcript": "fuite d'huile"}).json()["proposal"]
+    assert (p["probability"], p["consequence"]) == (4, 3)
+    assert p["risk_justification"] == "Fuite active, opérateurs exposés."
+    assert "En cas de doute" in llm.calls[0][0]["content"]
+
+
+def test_language_is_picked_among_allowed_ones(monkeypatch, tmp_path):
+    import sys
+    import types
+
+    class Model:
+        def detect_language(self, audio, vad_filter):
+            return "es", 0.5, [("es", 0.5), ("fr", 0.3), ("ar", 0.15), ("en", 0.05)]
+
+    monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(decode_audio=lambda p: b""))
+    monkeypatch.setattr(service, "FORCED_LANGUAGE", None)
+    monkeypatch.setattr(service, "ALLOWED_LANGUAGES", ["fr", "ar", "en"])
+    t = service.WhisperTranscriber.__new__(service.WhisperTranscriber)
+    t.model = Model()
+    assert t.pick_language(str(tmp_path / "a.m4a")) == "fr"
+    monkeypatch.setattr(service, "FORCED_LANGUAGE", "ar")
+    assert t.pick_language("x") == "ar"

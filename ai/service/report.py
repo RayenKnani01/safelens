@@ -43,6 +43,7 @@ class ReportProposal(BaseModel):
     type: IncidentType
     probability: int = Field(ge=1, le=5, description="1 = rare … 5 = presque certain")
     consequence: int = Field(ge=1, le=5, description="1 = négligeable … 5 = catastrophique")
+    risk_justification: str = Field(default="", max_length=300, description="Une phrase : pourquoi ces deux notes")
     hazards: list[str] = Field(default_factory=list, max_length=8)
     actions: list[str] = Field(default_factory=list, max_length=5)
     questions: list[str] = Field(default_factory=list, max_length=3)
@@ -63,8 +64,14 @@ Règles :
 - title : 5 à 12 mots, précis (quoi + où si connu).
 - description : 2 à 4 phrases ; ce qui a été observé, où, le risque.
 - type : une valeur parmi ppe, fire, smoke, leak, spill, fall, electrical, near_miss, other.
-- probability (1-5) et consequence (1-5) : évalue le risque réel ; feu, fumée près d'hydrocarbures,
-  travail en hauteur sans protection → conséquence ≥ 4.
+- probability (1-5) : 1 rare ; 2 peu probable ; 3 possible (danger présent mais maîtrisé) ;
+  4 probable (danger actif, personnes exposées) ; 5 presque certain (accident en cours ou imminent).
+- consequence (1-5) : 1 négligeable (aucune blessure) ; 2 mineure (premiers soins, petite fuite contenue) ;
+  3 modérée (arrêt de travail, fuite non contenue) ; 4 grave (blessure grave, départ de feu, pollution) ;
+  5 catastrophique (décès, explosion, incendie majeur). Feu ou fumée près d'hydrocarbures → au moins 4.
+- Ne donne 5 que si la transcription ou les détections le montrent clairement. En cas de doute, prends la note
+  la plus basse : l'inspecteur peut la relever.
+- risk_justification : une phrase qui justifie les deux notes par des faits observés.
 - hazards : dangers concrets observés. actions : 1 à 3 actions correctives immédiates.
 - questions : seulement si une information importante manque (lieu exact, blessés, état actuel) ; sinon liste vide.
 Réponds uniquement avec le JSON demandé."""
@@ -128,6 +135,10 @@ def generate(req: ReportRequest, llm: LlmClient) -> dict[str, Any]:
         raw = llm.chat_json(messages, schema)
         try:
             proposal = ReportProposal.model_validate(json.loads(raw))
+            if not req.transcript.strip() and not req.detections:
+                # Rien d'observé : pas de note de risque inventée, on demande des précisions.
+                proposal.probability = proposal.consequence = 1
+                proposal.risk_justification = "Aucune observation (ni note vocale ni objet détecté) : risque à préciser."
             return {"proposal": proposal.model_dump(), "model": LLM_MODEL, "attempts": attempt,
                     "processing_seconds": round(time.time() - t, 2)}
         except (json.JSONDecodeError, ValidationError) as e:

@@ -9,7 +9,7 @@ POST /report      (JSON) -> rapport proposé par le LLM (Ollama)                
 GET  /health      -> état des modèles
 
 Variables : WHISPER_MODEL (tiny|base|small|medium, défaut small), WHISPER_DEVICE (auto|cuda|cpu, défaut auto :
-GPU NVIDIA s'il y en a un), WHISPER_COMPUTE (float16 sur GPU, int8 sur CPU), DETECTOR_DEVICE (auto|0|cpu), WHISPER_LANGUAGE (vide = détection auto), MAX_AUDIO_MB (défaut 25).
+GPU NVIDIA s'il y en a un), WHISPER_COMPUTE (float16 sur GPU, int8 sur CPU), DETECTOR_DEVICE (auto|0|cpu), WHISPER_LANGUAGE (forcer une langue), WHISPER_LANGUAGES (langues autorisées, défaut fr,ar,en), MAX_AUDIO_MB (défaut 25).
 """
 from __future__ import annotations
 
@@ -36,6 +36,8 @@ MODEL_NAME = os.getenv("WHISPER_MODEL", "small")
 DEVICE = gpu.whisper_device()
 COMPUTE = os.getenv("WHISPER_COMPUTE", "int8" if DEVICE == "cpu" else "float16")
 FORCED_LANGUAGE = os.getenv("WHISPER_LANGUAGE") or None
+# Langues attendues sur site : la détection automatique est limitée à celles-ci (derja → « ar »).
+ALLOWED_LANGUAGES = [x.strip() for x in os.getenv("WHISPER_LANGUAGES", "fr,ar,en").split(",") if x.strip()]
 MAX_AUDIO_BYTES = int(float(os.getenv("MAX_AUDIO_MB", "25")) * 1024 * 1024)
 
 # Amorce : oriente Whisper vers le vocabulaire HSE et le mélange derja / français.
@@ -67,10 +69,25 @@ class WhisperTranscriber:
         self.lock = threading.Lock()  # un seul décodage à la fois
         log.info("Modèle prêt en %.1f s", time.time() - t)
 
+    def pick_language(self, path: str) -> str | None:
+        """Langue la plus probable parmi ALLOWED_LANGUAGES (None = laisser Whisper décider)."""
+        if FORCED_LANGUAGE or not ALLOWED_LANGUAGES:
+            return FORCED_LANGUAGE
+        try:
+            from faster_whisper import decode_audio
+
+            _, _, probs = self.model.detect_language(decode_audio(path), vad_filter=True)
+            allowed = [(lang, p) for lang, p in probs if lang in ALLOWED_LANGUAGES]
+            return max(allowed, key=lambda x: x[1])[0] if allowed else None
+        except Exception as e:  # noqa: BLE001 - ancienne version de faster-whisper, audio trop court…
+            log.info("Choix de langue impossible (%s) : détection automatique", e)
+            return None
+
     def transcribe(self, path: str) -> dict[str, Any]:
         with self.lock:
+            language = self.pick_language(path)
             segments, info = self.model.transcribe(
-                path, language=FORCED_LANGUAGE, vad_filter=True, beam_size=5, initial_prompt=INITIAL_PROMPT,
+                path, language=language, vad_filter=True, beam_size=5, initial_prompt=INITIAL_PROMPT,
             )
             segs = [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()} for s in segments]
         return {
