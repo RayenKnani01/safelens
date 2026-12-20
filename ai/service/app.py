@@ -9,7 +9,7 @@ POST /report      (JSON) -> rapport proposé par le LLM (Ollama)                
 GET  /health      -> état des modèles
 
 Variables : WHISPER_MODEL (tiny|base|small|medium, défaut small), WHISPER_DEVICE (auto|cuda|cpu, défaut auto :
-GPU NVIDIA s'il y en a un), WHISPER_COMPUTE (float16 sur GPU, int8 sur CPU), DETECTOR_DEVICE (auto|0|cpu), WHISPER_LANGUAGE (forcer une langue), WHISPER_LANGUAGES (langues autorisées, défaut fr,ar,en), MAX_AUDIO_MB (défaut 25).
+GPU NVIDIA s'il y en a un), WHISPER_COMPUTE (float16 sur GPU, int8 sur CPU), DETECTOR_DEVICE (auto|0|cpu), WHISPER_LANGUAGE (forcer une langue), WHISPER_LANGUAGES (langues autorisées, défaut fr,ar), MAX_AUDIO_MB (défaut 25).
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ DEVICE = gpu.whisper_device()
 COMPUTE = os.getenv("WHISPER_COMPUTE", "int8" if DEVICE == "cpu" else "float16")
 FORCED_LANGUAGE = os.getenv("WHISPER_LANGUAGE") or None
 # Langues attendues sur site : la détection automatique est limitée à celles-ci (derja → « ar »).
-ALLOWED_LANGUAGES = [x.strip() for x in os.getenv("WHISPER_LANGUAGES", "fr,ar,en").split(",") if x.strip()]
+ALLOWED_LANGUAGES = [x.strip() for x in os.getenv("WHISPER_LANGUAGES", "fr,ar").split(",") if x.strip()]
 MAX_AUDIO_BYTES = int(float(os.getenv("MAX_AUDIO_MB", "25")) * 1024 * 1024)
 
 # Amorce : oriente Whisper vers le vocabulaire HSE et le mélange derja / français.
