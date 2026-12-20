@@ -1,0 +1,6 @@
+# GPU NVIDIA (testé : RTX 3050 4 Go). Après requirements.txt :
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+#   pip install -r requirements-detect.txt -r requirements-gpu.txt
+# Bibliothèques CUDA 12 / cuDNN 9 pour Whisper (CTranslate2) ; gpu.py les rend visibles sous Windows.
+nvidia-cublas-cu12
+nvidia-cudnn-cu12==9.*

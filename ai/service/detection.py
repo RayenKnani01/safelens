@@ -13,7 +13,7 @@ log = logging.getLogger("safelens.ai.detect")
 
 WEIGHTS = Path(os.getenv("DETECTOR_WEIGHTS", Path(__file__).parent / "models" / "safelens_yolo11n.pt"))
 CONF = float(os.getenv("DETECTOR_CONF", "0.35"))
-DEVICE = os.getenv("DETECTOR_DEVICE", "cpu")
+DEVICE = os.getenv("DETECTOR_DEVICE", "auto")  # auto = GPU NVIDIA s'il y en a un
 
 # Ce que chaque classe signifie pour un rapport HSE.
 HAZARD_LABELS = {
@@ -40,13 +40,16 @@ class YoloDetector:
         from ultralytics import YOLO  # import tardif : lourd, et inutile pour les tests
 
         t = time.time()
+        import gpu
+
+        self.device = gpu.detector_device()
         self.model = YOLO(str(WEIGHTS))
         self.lock = threading.Lock()
-        log.info("Détecteur %s chargé en %.1f s", WEIGHTS.name, time.time() - t)
+        log.info("Détecteur %s chargé en %.1f s (%s)", WEIGHTS.name, time.time() - t, "GPU" if self.device != "cpu" else "CPU")
 
     def detect(self, path: str) -> dict[str, Any]:
         with self.lock:
-            r = self.model.predict(path, conf=CONF, device=DEVICE, verbose=False)[0]
+            r = self.model.predict(path, conf=CONF, device=self.device, half=self.device != "cpu", verbose=False)[0]
         h, w = r.orig_shape
         dets = []
         for b in r.boxes:

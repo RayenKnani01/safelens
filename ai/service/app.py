@@ -8,8 +8,8 @@ POST /detect      (multipart « file », une photo) -> {detections, counts, haza
 POST /report      (JSON) -> rapport proposé par le LLM (Ollama)                     503 si Ollama indisponible
 GET  /health      -> état des modèles
 
-Variables : WHISPER_MODEL (tiny|base|small|medium, défaut small), WHISPER_DEVICE (cpu|cuda),
-WHISPER_COMPUTE (int8 sur CPU), WHISPER_LANGUAGE (vide = détection auto), MAX_AUDIO_MB (défaut 25).
+Variables : WHISPER_MODEL (tiny|base|small|medium, défaut small), WHISPER_DEVICE (auto|cuda|cpu, défaut auto :
+GPU NVIDIA s'il y en a un), WHISPER_COMPUTE (float16 sur GPU, int8 sur CPU), DETECTOR_DEVICE (auto|0|cpu), WHISPER_LANGUAGE (vide = détection auto), MAX_AUDIO_MB (défaut 25).
 """
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ from typing import Any, Protocol
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 
+import gpu  # noqa: F401 - doit précéder le chargement des modèles (DLL CUDA sous Windows)
 import detection
 import report
 
@@ -32,7 +33,7 @@ log = logging.getLogger("safelens.ai")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 MODEL_NAME = os.getenv("WHISPER_MODEL", "small")
-DEVICE = os.getenv("WHISPER_DEVICE", "cpu")
+DEVICE = gpu.whisper_device()
 COMPUTE = os.getenv("WHISPER_COMPUTE", "int8" if DEVICE == "cpu" else "float16")
 FORCED_LANGUAGE = os.getenv("WHISPER_LANGUAGE") or None
 MAX_AUDIO_BYTES = int(float(os.getenv("MAX_AUDIO_MB", "25")) * 1024 * 1024)
@@ -53,9 +54,17 @@ class WhisperTranscriber:
         from faster_whisper import WhisperModel  # import tardif : les tests n'en ont pas besoin
 
         t = time.time()
-        log.info("Chargement du modèle Whisper « %s » (%s, %s)…", MODEL_NAME, DEVICE, COMPUTE)
-        self.model = WhisperModel(MODEL_NAME, device=DEVICE, compute_type=COMPUTE)
-        self.lock = threading.Lock()  # un seul décodage à la fois sur CPU
+        self.device, self.compute = DEVICE, COMPUTE
+        log.info("Chargement du modèle Whisper « %s » (%s, %s)…", MODEL_NAME, self.device, self.compute)
+        try:
+            self.model = WhisperModel(MODEL_NAME, device=self.device, compute_type=self.compute)
+        except Exception as e:  # noqa: BLE001 - GPU présent mais bibliothèques CUDA manquantes
+            if self.device == "cpu":
+                raise
+            log.warning("Whisper sur GPU impossible (%s) : repli sur le CPU", e)
+            self.device, self.compute = "cpu", "int8"
+            self.model = WhisperModel(MODEL_NAME, device="cpu", compute_type="int8")
+        self.lock = threading.Lock()  # un seul décodage à la fois
         log.info("Modèle prêt en %.1f s", time.time() - t)
 
     def transcribe(self, path: str) -> dict[str, Any]:
@@ -93,7 +102,7 @@ app = FastAPI(title="SafeLens AI", version="0.1.0", lifespan=lifespan)
 def health() -> dict[str, Any]:
     loaded = get_transcriber.cache_info().currsize > 0
     return {
-        "status": "ok", "model": MODEL_NAME, "device": DEVICE, "loaded": loaded,
+        "status": "ok", "model": MODEL_NAME, "device": getattr(get_transcriber(), "device", DEVICE) if loaded else DEVICE, "loaded": loaded,
         "detector": {"weights": detection.WEIGHTS.name, "available": detection.WEIGHTS.exists()},
         "llm": {"url": report.OLLAMA_URL, "model": report.LLM_MODEL},
     }
