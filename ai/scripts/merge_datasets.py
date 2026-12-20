@@ -218,6 +218,8 @@ def merge(sources: list[Path], out: Path, test_ratio: float, max_negatives: floa
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # console Windows (cp1252)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("sources", nargs="+", type=Path, help="dossiers des jeux téléchargés")
     ap.add_argument("--out", type=Path, default=Path("ai/datasets/merged"))
