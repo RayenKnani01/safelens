@@ -8,7 +8,7 @@ POST /detect      (multipart « file », une photo) -> {detections, counts, haza
 POST /report      (JSON) -> rapport proposé par le LLM (Ollama)                     503 si Ollama indisponible
 GET  /health      -> état des modèles
 
-Variables : WHISPER_MODEL (tiny|base|small|medium, défaut small), WHISPER_DEVICE (auto|cuda|cpu, défaut auto :
+Variables : WHISPER_MODEL (défaut large-v3-turbo sur GPU, small sur CPU), WHISPER_DEVICE (auto|cuda|cpu, défaut auto :
 GPU NVIDIA s'il y en a un), WHISPER_COMPUTE (float16 sur GPU, int8 sur CPU), DETECTOR_DEVICE (auto|0|cpu), WHISPER_LANGUAGE (forcer une langue), WHISPER_LANGUAGES (langues autorisées, défaut fr,ar), MAX_AUDIO_MB (défaut 25).
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Protocol
 
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 
 import gpu  # noqa: F401 - doit précéder le chargement des modèles (DLL CUDA sous Windows)
 import detection
@@ -32,9 +32,12 @@ import report
 log = logging.getLogger("safelens.ai")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
-MODEL_NAME = os.getenv("WHISPER_MODEL", "small")
 DEVICE = gpu.whisper_device()
-COMPUTE = os.getenv("WHISPER_COMPUTE", "int8" if DEVICE == "cpu" else "float16")
+# Sur GPU : large-v3-turbo, bien meilleur en arabe / derja ; sur CPU : small (rapide).
+MODEL_NAME = os.getenv("WHISPER_MODEL", "large-v3-turbo" if DEVICE == "cuda" else "small")
+# int8_float16 : ~1 Go de mémoire GPU, pour cohabiter avec le LLM sur une carte de 4 Go.
+COMPUTE = os.getenv("WHISPER_COMPUTE", "int8" if DEVICE == "cpu" else "int8_float16")
+LANGUAGES = {"fr", "ar", "en"}
 FORCED_LANGUAGE = os.getenv("WHISPER_LANGUAGE") or None
 # Langues attendues sur site : la détection automatique est limitée à celles-ci (derja → « ar »).
 ALLOWED_LANGUAGES = [x.strip() for x in os.getenv("WHISPER_LANGUAGES", "fr,ar").split(",") if x.strip()]
@@ -48,7 +51,7 @@ INITIAL_PROMPT = os.getenv(
 
 
 class Transcriber(Protocol):
-    def transcribe(self, path: str) -> dict[str, Any]: ...
+    def transcribe(self, path: str, language: str | None = None) -> dict[str, Any]: ...
 
 
 class WhisperTranscriber:
@@ -65,7 +68,7 @@ class WhisperTranscriber:
                 raise
             log.warning("Whisper sur GPU impossible (%s) : repli sur le CPU", e)
             self.device, self.compute = "cpu", "int8"
-            self.model = WhisperModel(MODEL_NAME, device="cpu", compute_type="int8")
+            self.model = WhisperModel("small", device="cpu", compute_type="int8")
         self.lock = threading.Lock()  # un seul décodage à la fois
         log.info("Modèle prêt en %.1f s", time.time() - t)
 
@@ -83,9 +86,9 @@ class WhisperTranscriber:
             log.info("Choix de langue impossible (%s) : détection automatique", e)
             return None
 
-    def transcribe(self, path: str) -> dict[str, Any]:
+    def transcribe(self, path: str, language: str | None = None) -> dict[str, Any]:
         with self.lock:
-            language = self.pick_language(path)
+            language = language or self.pick_language(path)
             segments, info = self.model.transcribe(
                 path, language=language, vad_filter=True, beam_size=5, initial_prompt=INITIAL_PROMPT,
             )
@@ -126,7 +129,14 @@ def health() -> dict[str, Any]:
 
 
 @app.post("/transcribe")
-async def transcribe(file: UploadFile = File(...), transcriber: Transcriber = Depends(get_transcriber)) -> dict[str, Any]:
+async def transcribe(
+    file: UploadFile = File(...),
+    language: str | None = Form(None, description="fr, ar ou en (choisie par l'inspecteur) ; vide = automatique"),
+    transcriber: Transcriber = Depends(get_transcriber),
+) -> dict[str, Any]:
+    language = (language or "").strip().lower() or None
+    if language and language not in LANGUAGES:
+        raise HTTPException(400, "Langue non prise en charge : fr, ar ou en")
     data = await file.read(MAX_AUDIO_BYTES + 1)
     if not data:
         raise HTTPException(400, "Fichier audio vide")
@@ -139,7 +149,7 @@ async def transcribe(file: UploadFile = File(...), transcriber: Transcriber = De
         path = tmp.name
     t = time.time()
     try:
-        result = transcriber.transcribe(path)
+        result = transcriber.transcribe(path, language)
     except Exception as e:  # fichier illisible, codec inconnu…
         log.exception("Transcription impossible")
         raise HTTPException(422, f"Audio illisible : {e}") from e
