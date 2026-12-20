@@ -1,0 +1,138 @@
+"""Rapport structuré par un LLM local (Ollama) à partir de la transcription et des détections.
+
+Le LLM propose ; l'inspecteur valide. Sortie JSON imposée par schéma, température basse,
+et validation Pydantic : une réponse hors schéma est refusée (une seule nouvelle tentative).
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import time
+from typing import Any, Literal, Protocol
+
+import httpx
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+log = logging.getLogger("safelens.ai.report")
+
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+LLM_MODEL = os.getenv("LLM_MODEL", "qwen2.5:3b")
+LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "180"))
+
+IncidentType = Literal["ppe", "fire", "smoke", "leak", "spill", "fall", "electrical", "near_miss", "other"]
+
+
+class DetectionIn(BaseModel):
+    label: str
+    confidence: float = Field(ge=0, le=1)
+
+
+class ReportRequest(BaseModel):
+    transcript: str = Field(default="", max_length=5000)
+    detections: list[DetectionIn] = Field(default_factory=list, max_length=200)
+    title: str | None = Field(default=None, max_length=150)
+    place: str | None = Field(default=None, max_length=200)
+    type_hint: str | None = None
+    language: Literal["fr", "ar", "en"] = "fr"
+
+
+class ReportProposal(BaseModel):
+    title: str = Field(min_length=3, max_length=150)
+    description: str = Field(min_length=1, max_length=2000)
+    type: IncidentType
+    probability: int = Field(ge=1, le=5, description="1 = rare … 5 = presque certain")
+    consequence: int = Field(ge=1, le=5, description="1 = négligeable … 5 = catastrophique")
+    hazards: list[str] = Field(default_factory=list, max_length=8)
+    actions: list[str] = Field(default_factory=list, max_length=5)
+    questions: list[str] = Field(default_factory=list, max_length=3)
+
+    @field_validator("hazards", "actions", "questions")
+    @classmethod
+    def strip_empty(cls, v: list[str]) -> list[str]:
+        return [s.strip() for s in v if s and s.strip()]
+
+
+SYSTEM_PROMPT = """Tu es l'assistant HSE de SafeLens sur des sites pétroliers d'ETAP (Tunisie).
+À partir de la note vocale transcrite d'un inspecteur et des objets détectés sur ses photos,
+rédige un rapport d'incident court, factuel et professionnel.
+
+Règles :
+- N'invente aucun fait : utilise seulement la transcription et les détections. Pas de nom de personne.
+- La transcription peut mélanger derja tunisienne, français et anglais : comprends-la, mais réponds en {lang}.
+- title : 5 à 12 mots, précis (quoi + où si connu).
+- description : 2 à 4 phrases ; ce qui a été observé, où, le risque.
+- type : une valeur parmi ppe, fire, smoke, leak, spill, fall, electrical, near_miss, other.
+- probability (1-5) et consequence (1-5) : évalue le risque réel ; feu, fumée près d'hydrocarbures,
+  travail en hauteur sans protection → conséquence ≥ 4.
+- hazards : dangers concrets observés. actions : 1 à 3 actions correctives immédiates.
+- questions : seulement si une information importante manque (lieu exact, blessés, état actuel) ; sinon liste vide.
+Réponds uniquement avec le JSON demandé."""
+
+LANG_NAMES = {"fr": "français", "ar": "arabe", "en": "anglais"}
+
+
+def build_messages(req: ReportRequest) -> list[dict[str, str]]:
+    counts: dict[str, list[float]] = {}
+    for d in req.detections:
+        counts.setdefault(d.label, []).append(d.confidence)
+    det_txt = ", ".join(f"{k} ×{len(v)} (confiance max {max(v):.2f})" for k, v in counts.items()) or "aucune détection"
+    user = (
+        f"Transcription de la note vocale : « {req.transcript.strip() or '(aucune note vocale)'} »\n"
+        f"Objets détectés sur les photos : {det_txt}\n"
+        f"Titre saisi par l'inspecteur : {req.title or '(aucun)'}\n"
+        f"Lieu saisi : {req.place or '(non précisé)'}\n"
+        f"Type choisi par l'inspecteur : {req.type_hint or '(non choisi)'}"
+    )
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT.format(lang=LANG_NAMES[req.language])},
+        {"role": "user", "content": user},
+    ]
+
+
+class LlmUnavailable(RuntimeError):
+    pass
+
+
+class LlmClient(Protocol):
+    def chat_json(self, messages: list[dict[str, str]], schema: dict[str, Any]) -> str: ...
+
+
+class OllamaClient:
+    def chat_json(self, messages: list[dict[str, str]], schema: dict[str, Any]) -> str:
+        try:
+            r = httpx.post(
+                f"{OLLAMA_URL}/api/chat",
+                json={"model": LLM_MODEL, "messages": messages, "format": schema, "stream": False,
+                      "options": {"temperature": 0.1, "num_ctx": 4096}},
+                timeout=LLM_TIMEOUT,
+            )
+        except httpx.HTTPError as e:
+            raise LlmUnavailable(f"Ollama injoignable ({OLLAMA_URL}) : {e}") from e
+        if r.status_code == 404:
+            raise LlmUnavailable(f"Modèle {LLM_MODEL} absent : lancez « ollama pull {LLM_MODEL} »")
+        r.raise_for_status()
+        return r.json()["message"]["content"]
+
+
+def get_llm() -> LlmClient:
+    return OllamaClient()
+
+
+def generate(req: ReportRequest, llm: LlmClient) -> dict[str, Any]:
+    schema = ReportProposal.model_json_schema()
+    messages = build_messages(req)
+    t = time.time()
+    last_error = None
+    for attempt in (1, 2):
+        raw = llm.chat_json(messages, schema)
+        try:
+            proposal = ReportProposal.model_validate(json.loads(raw))
+            return {"proposal": proposal.model_dump(), "model": LLM_MODEL, "attempts": attempt,
+                    "processing_seconds": round(time.time() - t, 2)}
+        except (json.JSONDecodeError, ValidationError) as e:
+            last_error = e
+            log.warning("Réponse LLM hors schéma (essai %d) : %s", attempt, str(e)[:200])
+            messages = messages + [{"role": "assistant", "content": raw},
+                                   {"role": "user", "content": "Le JSON ne respecte pas le schéma. Renvoie un JSON valide."}]
+    raise ValueError(f"Réponse du LLM invalide après 2 essais : {str(last_error)[:300]}")

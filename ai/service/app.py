@@ -4,7 +4,9 @@ Service IA SafeLens — transcription vocale (Whisper via faster-whisper).
     uvicorn app:app --port 8001
 
 POST /transcribe  (multipart « file ») -> {text, language, duration, segments}
-GET  /health      -> état et modèle chargé
+POST /detect      (multipart « file », une photo) -> {detections, counts, hazards}   503 si modèle non entraîné
+POST /report      (JSON) -> rapport proposé par le LLM (Ollama)                     503 si Ollama indisponible
+GET  /health      -> état des modèles
 
 Variables : WHISPER_MODEL (tiny|base|small|medium, défaut small), WHISPER_DEVICE (cpu|cuda),
 WHISPER_COMPUTE (int8 sur CPU), WHISPER_LANGUAGE (vide = détection auto), MAX_AUDIO_MB (défaut 25).
@@ -22,6 +24,9 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+
+import detection
+import report
 
 log = logging.getLogger("safelens.ai")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -87,7 +92,11 @@ app = FastAPI(title="SafeLens AI", version="0.1.0", lifespan=lifespan)
 @app.get("/health")
 def health() -> dict[str, Any]:
     loaded = get_transcriber.cache_info().currsize > 0
-    return {"status": "ok", "model": MODEL_NAME, "device": DEVICE, "loaded": loaded}
+    return {
+        "status": "ok", "model": MODEL_NAME, "device": DEVICE, "loaded": loaded,
+        "detector": {"weights": detection.WEIGHTS.name, "available": detection.WEIGHTS.exists()},
+        "llm": {"url": report.OLLAMA_URL, "model": report.LLM_MODEL},
+    }
 
 
 @app.post("/transcribe")
@@ -114,3 +123,47 @@ async def transcribe(file: UploadFile = File(...), transcriber: Transcriber = De
     log.info("%s : %s, %.1f s audio, %.1f s de calcul", file.filename, result.get("language"), result.get("duration") or 0,
              result["processing_seconds"])
     return result
+
+
+MAX_IMAGE_BYTES = 15 * 1024 * 1024
+
+
+def _detector() -> detection.Detector:
+    try:
+        return detection.get_detector()
+    except detection.ModelNotReady as e:
+        raise HTTPException(503, str(e)) from e
+
+
+@app.post("/detect")
+async def detect(file: UploadFile = File(...), detector: detection.Detector = Depends(_detector)) -> dict[str, Any]:
+    data = await file.read(MAX_IMAGE_BYTES + 1)
+    if not data:
+        raise HTTPException(400, "Image vide")
+    if len(data) > MAX_IMAGE_BYTES:
+        raise HTTPException(413, "Image trop lourde (max 15 Mo)")
+    suffix = Path(file.filename or "photo.jpg").suffix or ".jpg"
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+        tmp.write(data)
+        path = tmp.name
+    t = time.time()
+    try:
+        result = detector.detect(path)
+    except Exception as e:
+        log.exception("Détection impossible")
+        raise HTTPException(422, f"Image illisible : {e}") from e
+    finally:
+        os.unlink(path)
+    result.update(detection.summarize(result["detections"]))
+    result["processing_seconds"] = round(time.time() - t, 2)
+    return result
+
+
+@app.post("/report")
+def make_report(req: report.ReportRequest, llm: report.LlmClient = Depends(report.get_llm)) -> dict[str, Any]:
+    try:
+        return report.generate(req, llm)
+    except report.LlmUnavailable as e:
+        raise HTTPException(503, str(e)) from e
+    except ValueError as e:
+        raise HTTPException(502, str(e)) from e

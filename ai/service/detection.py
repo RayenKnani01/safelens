@@ -1,0 +1,72 @@
+"""Détection des dangers sur une photo (YOLO11 entraîné sur les 8 classes SafeLens)."""
+from __future__ import annotations
+
+import logging
+import os
+import threading
+import time
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Protocol
+
+log = logging.getLogger("safelens.ai.detect")
+
+WEIGHTS = Path(os.getenv("DETECTOR_WEIGHTS", Path(__file__).parent / "models" / "safelens_yolo11n.pt"))
+CONF = float(os.getenv("DETECTOR_CONF", "0.35"))
+DEVICE = os.getenv("DETECTOR_DEVICE", "cpu")
+
+# Ce que chaque classe signifie pour un rapport HSE.
+HAZARD_LABELS = {
+    "no_helmet": "Personne sans casque",
+    "no_vest": "Personne sans gilet haute visibilité",
+    "fire": "Flammes visibles",
+    "smoke": "Fumée visible",
+    "spill": "Déversement / fuite de liquide",
+}
+
+
+class ModelNotReady(RuntimeError):
+    """Pas encore de poids entraînés : le reste de l'application fonctionne sans détection."""
+
+
+class Detector(Protocol):
+    def detect(self, path: str) -> dict[str, Any]: ...
+
+
+class YoloDetector:
+    def __init__(self) -> None:
+        if not WEIGHTS.exists():
+            raise ModelNotReady(f"Modèle de détection absent ({WEIGHTS.name}). Entraînez-le avec ai/scripts/train_yolo.py.")
+        from ultralytics import YOLO  # import tardif : lourd, et inutile pour les tests
+
+        t = time.time()
+        self.model = YOLO(str(WEIGHTS))
+        self.lock = threading.Lock()
+        log.info("Détecteur %s chargé en %.1f s", WEIGHTS.name, time.time() - t)
+
+    def detect(self, path: str) -> dict[str, Any]:
+        with self.lock:
+            r = self.model.predict(path, conf=CONF, device=DEVICE, verbose=False)[0]
+        h, w = r.orig_shape
+        dets = []
+        for b in r.boxes:
+            x1, y1, x2, y2 = (float(v) for v in b.xyxy[0])
+            dets.append({
+                "label": r.names[int(b.cls)],
+                "confidence": round(float(b.conf), 3),
+                "box": [round(x1 / w, 4), round(y1 / h, 4), round(x2 / w, 4), round(y2 / h, 4)],
+            })
+        return {"width": w, "height": h, "detections": dets}
+
+
+@lru_cache(maxsize=1)
+def get_detector() -> Detector:
+    return YoloDetector()
+
+
+def summarize(detections: list[dict[str, Any]]) -> dict[str, Any]:
+    counts: dict[str, int] = {}
+    for d in detections:
+        counts[d["label"]] = counts.get(d["label"], 0) + 1
+    hazards = [f"{HAZARD_LABELS[k]} (×{n})" if n > 1 else HAZARD_LABELS[k] for k, n in counts.items() if k in HAZARD_LABELS]
+    return {"counts": counts, "hazards": hazards}
