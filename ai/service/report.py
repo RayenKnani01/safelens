@@ -20,6 +20,8 @@ OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
 LLM_MODEL = os.getenv("LLM_MODEL", "qwen2.5:3b")
 LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "180"))
 
+MISSING_FIELDS = ("type", "place", "severity", "description")
+
 IncidentType = Literal["ppe", "fire", "smoke", "leak", "spill", "fall", "electrical", "near_miss", "other"]
 
 
@@ -44,9 +46,16 @@ class ReportProposal(BaseModel):
     probability: int = Field(ge=1, le=5, description="1 = rare … 5 = presque certain")
     consequence: int = Field(ge=1, le=5, description="1 = négligeable … 5 = catastrophique")
     risk_justification: str = Field(default="", max_length=300, description="Une phrase : pourquoi ces deux notes")
+    place: str = Field(default="", max_length=200, description="Lieu cité dans la note (zone, unité, équipement, site), sinon vide")
+    missing: list[str] = Field(default_factory=list, max_length=5, description="Champs que la note ne permet pas de remplir")
     hazards: list[str] = Field(default_factory=list, max_length=8)
     actions: list[str] = Field(default_factory=list, max_length=5)
     questions: list[str] = Field(default_factory=list, max_length=3)
+
+    @field_validator("missing")
+    @classmethod
+    def known_fields(cls, v: list[str]) -> list[str]:
+        return [f for f in dict.fromkeys(x.strip().lower() for x in v) if f in MISSING_FIELDS]
 
     @field_validator("hazards", "actions", "questions")
     @classmethod
@@ -63,7 +72,12 @@ Règles :
 - La transcription peut mélanger derja tunisienne, français et anglais : comprends-la, mais réponds en {lang}.
 - title : 5 à 12 mots, précis (quoi + où si connu).
 - description : 2 à 4 phrases ; ce qui a été observé, où, le risque.
-- type : une valeur parmi ppe, fire, smoke, leak, spill, fall, electrical, near_miss, other.
+- type : une valeur parmi ppe, fire, smoke, leak, spill, fall, electrical, near_miss, other
+  (other si la note ne permet pas de savoir).
+- place : le lieu exact cité dans la note (zone, unité, équipement, nom du site), en quelques mots ;
+  chaîne vide si aucun lieu n'est cité. N'invente jamais de lieu.
+- missing : les champs que la note et les photos ne permettent PAS de remplir, parmi
+  type, place, severity, description (severity si la gravité est impossible à estimer). Liste vide si tout est clair.
 - probability (1-5) : 1 rare ; 2 peu probable ; 3 possible (danger présent mais maîtrisé) ;
   4 probable (danger actif, personnes exposées) ; 5 presque certain (accident en cours ou imminent).
 - consequence (1-5) : 1 négligeable (aucune blessure) ; 2 mineure (premiers soins, petite fuite contenue) ;
@@ -139,6 +153,14 @@ def generate(req: ReportRequest, llm: LlmClient) -> dict[str, Any]:
                 # Rien d'observé : pas de note de risque inventée, on demande des précisions.
                 proposal.probability = proposal.consequence = 1
                 proposal.risk_justification = "Aucune observation (ni note vocale ni objet détecté) : risque à préciser."
+                proposal.missing.append("severity")
+            # Ce que l'inspecteur devra compléter à la main, sans dépendre de l'humeur du LLM.
+            proposal.place = proposal.place.strip()
+            if not proposal.place and not (req.place or "").strip():
+                proposal.missing.append("place")
+            if proposal.type == "other":
+                proposal.missing.append("type")
+            proposal.missing = [f for f in dict.fromkeys(proposal.missing) if f in MISSING_FIELDS]
             return {"proposal": proposal.model_dump(), "model": LLM_MODEL, "attempts": attempt,
                     "processing_seconds": round(time.time() - t, 2)}
         except (json.JSONDecodeError, ValidationError) as e:

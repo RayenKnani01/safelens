@@ -155,3 +155,13 @@ def test_language_is_picked_among_allowed_ones(monkeypatch, tmp_path):
     assert t.pick_language(str(tmp_path / "a.m4a")) == "fr"
     monkeypatch.setattr(service, "FORCED_LANGUAGE", "ar")
     assert t.pick_language("x") == "ar"
+
+
+def test_report_proposes_the_place_and_lists_what_is_missing():
+    llm = FakeLlm({**GOOD, "type": "other", "place": "", "missing": ["description", "bogus"]})
+    p = client({report.get_llm: lambda: llm}).post("/report", json={"transcript": "il y a un souci"}).json()["proposal"]
+    assert set(p["missing"]) == {"description", "place", "type"}
+    llm2 = FakeLlm({**GOOD, "place": " pompe P-102, zone nord ", "missing": []})
+    p2 = client({report.get_llm: lambda: llm2}).post("/report", json={"transcript": "fuite pompe P-102"}).json()["proposal"]
+    assert p2["place"] == "pompe P-102, zone nord" and p2["missing"] == []
+    assert "N'invente jamais de lieu" in llm.calls[0][0]["content"]
