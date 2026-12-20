@@ -5,7 +5,7 @@ services:
   api:
     build: ../safelens-backend
     env_file: .env
-    ports: ["8000:8000"]
+    ports: ["3000:3000"]
     depends_on:
       redis: { condition: service_started }
     command: sh -c "node dist/database/seed.js && node dist/main.js"

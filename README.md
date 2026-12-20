@@ -19,7 +19,7 @@ workspace/
 ```bash
 cd safelens
 cp .env.example .env        # paste your MongoDB Atlas URI
-docker compose up -d        # API docs on http://localhost:8000/docs
+docker compose up -d        # API docs on http://localhost:3000/docs
 docker compose exec ollama ollama pull qwen2.5:3b
 ```
 Git flow in every repo: `feature/xxx` → `dev` → `main`.
