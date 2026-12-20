@@ -3,7 +3,7 @@
 | Composant | Outil | Où |
 | --- | --- | --- |
 | Détection de dangers | YOLO11 (Ultralytics), transfer learning depuis COCO | entraînement sur Colab / Kaggle (GPU gratuit) |
-| Transcription | Whisper (faster-whisper) | service Python appelé par l'API (Sprint 3) |
+| Transcription | Whisper (faster-whisper) | [`service/`](service/) — service Python appelé par l'API |
 | Rapport | LLM via Ollama (qwen2.5:3b) | serveur, local (Sprint 4) |
 
 ## Détection de dangers — 8 classes

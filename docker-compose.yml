@@ -6,9 +6,21 @@ services:
     build: ../safelens-backend
     env_file: .env
     ports: ["3000:3000"]
+    environment:
+      AI_SERVICE_URL: http://ai:8001
+      STORAGE_DIR: /data/uploads
+    volumes: [uploads:/data/uploads]
     depends_on:
       redis: { condition: service_started }
+      ai: { condition: service_started }
     command: sh -c "node dist/database/seed.js && node dist/main.js"
+
+  ai:             # Python AI service: Whisper transcription (YOLO in Sprint 4)
+    build: ./ai/service
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    ports: ["8001:8001"]
+    volumes: [whisper_models:/models]
 
   redis:          # queues (BullMQ) for AI jobs — Sprint 4
     image: redis:7-alpine
@@ -35,6 +47,8 @@ services:
     volumes: [mongo_data:/data/db]
 
 volumes:
+  uploads:
+  whisper_models:
   minio_data:
   ollama_data:
   mongo_data:
