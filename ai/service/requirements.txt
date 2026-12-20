@@ -1,5 +1,9 @@
 fastapi==0.115.6
 uvicorn[standard]==0.32.1
 python-multipart==0.0.19
-faster-whisper==1.1.0
-requests>=2.31  # faster-whisper 1.1.0 needs it but does not declare it
+faster-whisper==1.2.1
+# faster-whisper calls av.open(..., metadata_errors=...), removed in PyAV 15+.
+# 14.2.0 still has it and ships prebuilt wheels (14.4.0 has none for Windows / Python 3.12).
+av==14.2.0
+# faster-whisper imports requests without declaring it.
+requests>=2.31
