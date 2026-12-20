@@ -31,9 +31,9 @@ polygones en boîtes, met 10 % du train de côté quand un jeu n'a pas de test, 
 | Version | Données | mAP@0.5 (test) | Par classe (mAP@0.5) |
 | --- | --- | --- | --- |
 | v1 — 20/12/2026, YOLO11n, 40 époques, RTX 3050 | casques, chantier (Roboflow), feu/fumée DBA | **0,53** | casque 0,89 · sans casque 0,87 · fumée 0,96 · feu 0,72 · gilet 0,25 · personne 0,00 · sans gilet 0,00 |
-| v2 — en cours | v1 + Construction-PPE (Ultralytics) | — | — |
+| **v2 — 20/12/2026**, affinage de v1, 40 époques, RTX 3050 | v1 + Construction-PPE (Ultralytics) | **0,83** ✅ | fumée 0,96 · gilet 0,91 · casque 0,91 · personne 0,89 · sans casque 0,79 · feu 0,72 · sans gilet 0,65 |
 
-v1 atteint la cible (0,80) sur les classes bien couvertes (casques, fumée) ; la moyenne est tirée vers le bas par
+v2 dépasse la cible de recette (mAP@0.5 ≥ 0,80) ; c'est le modèle utilisé par le service. v1 n'atteignait la cible que sur les classes bien couvertes (casques, fumée) ; la moyenne est tirée vers le bas par
 « personne », « gilet » et « sans gilet », presque absents des données v1 (42, 45 et 21 boîtes). v2 ajoute
 1 823 personnes, 1 384 gilets et 417 « sans gilet ». « Déversement » : aucune donnée ouverte sans compte pour l'instant.
 
