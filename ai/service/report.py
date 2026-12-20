@@ -74,10 +74,12 @@ Règles :
 - description : 2 à 4 phrases ; ce qui a été observé, où, le risque.
 - type : une valeur parmi ppe, fire, smoke, leak, spill, fall, electrical, near_miss, other
   (other si la note ne permet pas de savoir).
-- place : le lieu exact cité dans la note (zone, unité, équipement, nom du site), en quelques mots ;
-  chaîne vide si aucun lieu n'est cité. N'invente jamais de lieu.
-- missing : les champs que la note et les photos ne permettent PAS de remplir, parmi
-  type, place, severity, description (severity si la gravité est impossible à estimer). Liste vide si tout est clair.
+- place : tout lieu mentionné dans la note, même vague ou mal prononcé : nom de site ou de champ
+  (El Borma, Ashtart, Miskar…), zone, unité, équipement (derrick 2, bac 3, pompe P-101, salle de contrôle,
+  pipeline, quai, atelier). Recopie-le en quelques mots, en corrigeant l'orthographe évidente.
+  Chaîne vide seulement si la note ne mentionne aucun lieu. N'invente jamais de lieu.
+- missing : les champs que la note et les photos ne permettent PAS de remplir, parmi type, place, description.
+  Liste vide si tout est clair. Ne mets jamais severity : la gravité s'estime toujours avec probability et consequence.
 - probability (1-5) : 1 rare ; 2 peu probable ; 3 possible (danger présent mais maîtrisé) ;
   4 probable (danger actif, personnes exposées) ; 5 presque certain (accident en cours ou imminent).
 - consequence (1-5) : 1 négligeable (aucune blessure) ; 2 mineure (premiers soins, petite fuite contenue) ;
@@ -160,6 +162,9 @@ def generate(req: ReportRequest, llm: LlmClient) -> dict[str, Any]:
                 proposal.missing.append("place")
             if proposal.type == "other":
                 proposal.missing.append("type")
+            if req.transcript.strip() or req.detections:
+                # Gravité toujours estimée dès qu'il y a une observation (matrice de risque).
+                proposal.missing = [f for f in proposal.missing if f != "severity"]
             proposal.missing = [f for f in dict.fromkeys(proposal.missing) if f in MISSING_FIELDS]
             return {"proposal": proposal.model_dump(), "model": LLM_MODEL, "attempts": attempt,
                     "processing_seconds": round(time.time() - t, 2)}

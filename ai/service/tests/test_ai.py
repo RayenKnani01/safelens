@@ -165,3 +165,9 @@ def test_report_proposes_the_place_and_lists_what_is_missing():
     p2 = client({report.get_llm: lambda: llm2}).post("/report", json={"transcript": "fuite pompe P-102"}).json()["proposal"]
     assert p2["place"] == "pompe P-102, zone nord" and p2["missing"] == []
     assert "N'invente jamais de lieu" in llm.calls[0][0]["content"]
+
+
+def test_report_always_estimates_the_severity_when_something_was_observed():
+    llm = FakeLlm({**GOOD, "missing": ["severity", "place"]})
+    p = client({report.get_llm: lambda: llm}).post("/report", json={"transcript": "fumée au bac 3"}).json()["proposal"]
+    assert "severity" not in p["missing"]
