@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import time
 from typing import Any, Literal, Protocol
 
@@ -142,6 +143,27 @@ def get_llm() -> LlmClient:
     return OllamaClient()
 
 
+PLACE_WORDS = (r"derrick|bac|pompe|puits|zone|unit[ée]|salle de contr[ôo]le|quai|pipeline|plate-?forme|champ|terminal"
+               r"|atelier|r[ée]servoir|compresseur|s[ée]parateur|torche|vanne|station|d[ée]p[ôo]t|parc|citerne|manifold"
+               r"|tank|pump|well|platform|area")
+PLACE_RE = re.compile(
+    rf"\b(?:{PLACE_WORDS})\b(?:(?!\s(?:et|avec|où|qui|il|elle|ils|on|mais|car|donc|and|with)\s)[^,.;!?\n]){{0,40}}",
+    re.IGNORECASE)
+
+
+def find_place(transcript: str) -> str:
+    """Lieu repris tel quel de la note quand le LLM l'a laissé vide (« derrick 2 au champ d'El Borma »)."""
+    found: list[str] = []
+    for m in PLACE_RE.finditer(transcript or ""):
+        words = m.group(0).split()[:7]
+        text = " ".join(words).strip(" -")
+        if text and not any(text.lower() in f.lower() for f in found):
+            found.append(text)
+        if len(found) == 2:
+            break
+    return ", ".join(found)[:200]
+
+
 def generate(req: ReportRequest, llm: LlmClient) -> dict[str, Any]:
     schema = ReportProposal.model_json_schema()
     messages = build_messages(req)
@@ -157,11 +179,15 @@ def generate(req: ReportRequest, llm: LlmClient) -> dict[str, Any]:
                 proposal.risk_justification = "Aucune observation (ni note vocale ni objet détecté) : risque à préciser."
                 proposal.missing.append("severity")
             # Ce que l'inspecteur devra compléter à la main, sans dépendre de l'humeur du LLM.
-            proposal.place = proposal.place.strip()
+            proposal.place = proposal.place.strip() or find_place(req.transcript)
             if not proposal.place and not (req.place or "").strip():
                 proposal.missing.append("place")
             if proposal.type == "other":
                 proposal.missing.append("type")
+            # Un champ rempli n'est pas « à compléter », quoi qu'en dise le LLM.
+            filled = {"place": bool(proposal.place), "type": proposal.type != "other",
+                      "description": bool(proposal.description.strip())}
+            proposal.missing = [f for f in proposal.missing if not filled.get(f, False)]
             if req.transcript.strip() or req.detections:
                 # Gravité toujours estimée dès qu'il y a une observation (matrice de risque).
                 proposal.missing = [f for f in proposal.missing if f != "severity"]

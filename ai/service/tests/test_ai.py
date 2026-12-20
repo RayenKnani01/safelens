@@ -160,7 +160,7 @@ def test_language_is_picked_among_allowed_ones(monkeypatch, tmp_path):
 def test_report_proposes_the_place_and_lists_what_is_missing():
     llm = FakeLlm({**GOOD, "type": "other", "place": "", "missing": ["description", "bogus"]})
     p = client({report.get_llm: lambda: llm}).post("/report", json={"transcript": "il y a un souci"}).json()["proposal"]
-    assert set(p["missing"]) == {"description", "place", "type"}
+    assert set(p["missing"]) == {"place", "type"}  # la description est remplie : pas à compléter
     llm2 = FakeLlm({**GOOD, "place": " pompe P-102, zone nord ", "missing": []})
     p2 = client({report.get_llm: lambda: llm2}).post("/report", json={"transcript": "fuite pompe P-102"}).json()["proposal"]
     assert p2["place"] == "pompe P-102, zone nord" and p2["missing"] == []
@@ -171,3 +171,13 @@ def test_report_always_estimates_the_severity_when_something_was_observed():
     llm = FakeLlm({**GOOD, "missing": ["severity", "place"]})
     p = client({report.get_llm: lambda: llm}).post("/report", json={"transcript": "fumée au bac 3"}).json()["proposal"]
     assert "severity" not in p["missing"]
+
+
+def test_report_takes_the_place_from_the_note_when_the_llm_leaves_it_empty():
+    llm = FakeLlm({**GOOD, "place": "", "missing": ["place", "type"]})
+    note = "Il y a une fuite de gaz au niveau du derrick 2 au champ d el borna, deux ouvriers sont à proximité"
+    p = client({report.get_llm: lambda: llm}).post("/report", json={"transcript": note}).json()["proposal"]
+    assert p["place"] == "derrick 2 au champ d el borna"
+    assert p["missing"] == []
+    assert report.find_place("fumée près de la pompe P-101 et du bac 3") == "pompe P-101, bac 3"
+    assert report.find_place("il y a un souci") == ""
