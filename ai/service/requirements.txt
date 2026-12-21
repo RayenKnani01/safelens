@@ -7,3 +7,4 @@ faster-whisper==1.2.1
 av==14.2.0
 # faster-whisper imports requests without declaring it.
 requests>=2.31
+httpx>=0.27

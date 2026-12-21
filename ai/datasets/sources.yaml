@@ -1,23 +1,32 @@
-# Jeux de données publics à télécharger (format "YOLOv8") — gratuits, licence à citer.
-# Pour chaque jeu, sur Roboflow Universe : Dataset → Download Dataset → format YOLOv8 → "show download code",
-# puis recopiez workspace / project / version ci-dessous.
-# Cherchez par exemple : "construction site safety", "hard hat workers", "fire smoke detection", "oil spill".
+# Jeux de données utilisés pour entraîner le détecteur SafeLens (téléchargés sans compte, depuis Hugging Face).
+# Citer chaque jeu dans le rapport de PFE. Script : ai/scripts/download_datasets.py
 datasets:
-  - name: ppe                    # casques, gilets, personnes
-    workspace: TODO
-    project: TODO
-    version: 1
-    license: CC BY 4.0           # vérifier sur la page du jeu
-    citation: TODO               # copier la citation proposée par Roboflow
+  - name: hardhat
+    source: https://huggingface.co/datasets/keremberke/hard-hat-detection
+    origin: Roboflow Universe, « Hard Hats » (hard-hats-fhbh5)
+    classes: hardhat -> helmet, no-hardhat -> no_helmet
+    parts_used: valid (3 962 images, utilisées comme train) + test (2 001 images, utilisées comme val)
+    license: CC BY 4.0
+  - name: ppe_site
+    source: https://huggingface.co/datasets/keremberke/construction-safety-object-detection
+    origin: Roboflow Universe, « Construction Site Safety »
+    classes: person, hardhat, no-hardhat, safety vest, no-safety vest (+ 12 classes ignorées)
+    parts_used: train / valid / test (398 images)
+    license: CC BY 4.0
   - name: fire_smoke
-    workspace: TODO
-    project: TODO
-    version: 1
+    source: https://huggingface.co/datasets/KeenForgeAI/DBA_Fire_Smoke-corrected
+    origin: DBA-Fire (article « DBA-YOLO: A Lightweight Fire Detection Algorithm… »), version nettoyée et découpée
+    classes: flame -> fire, smoke
+    parts_used: train / val / test (3 846 images)
+    license: aucune licence déclarée en amont ; usage « recherche » — acceptable pour le PFE, à revoir avant un usage industriel
+  - name: construction_ppe
+    source: https://docs.ultralytics.com/datasets/detect/construction-ppe
+    origin: Ultralytics Construction-PPE (novembre 2026), téléchargé par ultralytics
+    classes: Person -> person, helmet, no_helmet, vest, no_vest (+ gants, bottes, lunettes, chariot ignorés)
+    parts_used: train / val (1 000 images)
     license: CC BY 4.0
-    citation: TODO
-  - name: spill                  # fuites et déversements
-    workspace: TODO
-    project: TODO
-    version: 1
-    license: CC BY 4.0
-    citation: TODO
+gaps:
+  - class: spill
+    note: >
+      Aucun jeu ouvert sans compte trouvé pour les fuites / déversements. Le détecteur ne connaît donc pas encore
+      cette classe ; le LLM s'appuie sur la note vocale. Ajout prévu depuis Roboflow Universe (compte gratuit).

@@ -11,8 +11,9 @@ class FakeTranscriber:
     def __init__(self):
         self.paths = []
 
-    def transcribe(self, path):
+    def transcribe(self, path, language=None):
         self.paths.append(path)
+        self.languages = getattr(self, "languages", []) + [language]
         assert os.path.getsize(path) > 0
         return {"text": "fuite sur la vanne", "language": "fr", "duration": 2.5, "segments": []}
 
@@ -52,9 +53,19 @@ def test_empty_and_too_big():
 
 def test_unreadable_audio_gives_422():
     class Broken:
-        def transcribe(self, path):
+        def transcribe(self, path, language=None):
             raise RuntimeError("codec inconnu")
 
     c = client(Broken())
     r = c.post("/transcribe", files={"file": ("x.ogg", b"abc", "audio/ogg")})
     assert r.status_code == 422 and "codec" in r.json()["detail"]
+
+
+def test_transcribe_uses_the_language_chosen_by_the_inspector():
+    fake = FakeTranscriber()
+    c = client(fake)
+    assert c.post("/transcribe", files={"file": ("n.m4a", b"abc", "audio/mp4")}, data={"language": "AR"}).status_code == 200
+    assert c.post("/transcribe", files={"file": ("n.m4a", b"abc", "audio/mp4")}).status_code == 200
+    assert fake.languages == ["ar", None]
+    r = c.post("/transcribe", files={"file": ("n.m4a", b"abc", "audio/mp4")}, data={"language": "de"})
+    assert r.status_code == 400

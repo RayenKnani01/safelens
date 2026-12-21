@@ -30,3 +30,12 @@ Dans `safelens-backend/.env` : `AI_SERVICE_URL=http://localhost:8001`.
 pip install -r requirements-dev.txt
 pytest -q tests        # sans modèle : Whisper est remplacé par un faux
 ```
+
+## GPU (NVIDIA)
+Par défaut le service utilise le GPU s'il y en a un (`WHISPER_DEVICE=auto`, `DETECTOR_DEVICE=auto`) et repasse
+sur le CPU sinon. Ollama utilise le GPU de lui-même (`ollama ps` → « 100% GPU »).
+```powershell
+.venv\Scripts\pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+.venv\Scripts\pip install -r requirements-detect.txt -r requirements-gpu.txt
+```
+`GET /health` indique le matériel utilisé (`device`).
