@@ -1,22 +1,32 @@
+# Full stack. The database is MongoDB Atlas (cloud): set MONGODB_URI in .env.
+# No internet / no Atlas yet? Start a local MongoDB too:
+#   docker compose --profile local-db up -d   and set MONGODB_URI=mongodb://mongo:27017/safelens
 services:
-  db:
-    image: pgvector/pgvector:pg16
+  api:
+    build: ../safelens-backend
+    env_file: .env
+    ports: ["3000:3000"]
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    ports: ["5432:5432"]
-    volumes: [db_data:/var/lib/postgresql/data]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
-      interval: 5s
-      retries: 10
+      AI_SERVICE_URL: http://ai:8001
+      STORAGE_DIR: /data/uploads
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      redis: { condition: service_started }
+      ai: { condition: service_started }
+    command: sh -c "node dist/database/seed.js && node dist/main.js"
 
-  redis:
+  ai:             # Python AI service: Whisper transcription (YOLO in Sprint 4)
+    build: ./ai/service
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    ports: ["8001:8001"]
+    volumes: [whisper_models:/models]
+
+  redis:          # queues (BullMQ) for AI jobs — Sprint 4
     image: redis:7-alpine
     ports: ["6379:6379"]
 
-  minio:
+  minio:          # photos, videos, audio
     image: minio/minio:latest
     command: server /data --console-address ":9001"
     environment:
@@ -25,22 +35,20 @@ services:
     ports: ["9000:9000", "9001:9001"]
     volumes: [minio_data:/data]
 
-  ollama:
+  ollama:         # local LLM for report generation
     image: ollama/ollama:latest
     ports: ["11434:11434"]
     volumes: [ollama_data:/root/.ollama]
 
-  api:
-    build: ../safelens-backend
-    env_file: .env
-    ports: ["8000:8000"]
-    depends_on:
-      db: { condition: service_healthy }
-      redis: { condition: service_started }
-    volumes: ["../safelens-backend/app:/code/app"]
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+  mongo:          # optional local database
+    image: mongo:7
+    profiles: ["local-db"]
+    ports: ["27017:27017"]
+    volumes: [mongo_data:/data/db]
 
 volumes:
-  db_data:
+  uploads:
+  whisper_models:
   minio_data:
   ollama_data:
+  mongo_data:
