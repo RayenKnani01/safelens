@@ -49,7 +49,7 @@ def main() -> None:
                 "type": out["type"] == c["type"],
                 "severity": sev == c["severity"],
                 "severity_near": abs(ORDER.index(sev) - ORDER.index(c["severity"])) <= 1,
-                "place": place_ok(c["place"], out.get("place", ""), c["note"]),
+                "place": any(place_ok(x, out.get("place", ""), c["note"]) for x in [c["place"], *c.get("place_alt", [])]),
             }
             group = c["id"].rstrip("0123456789")
             for k, v in ok.items():
