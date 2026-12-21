@@ -3,7 +3,7 @@
 Champs évalués : type d'incident, gravité (matrice 5×5 comme le back-end), lieu cité.
 Objectif du cahier des charges : ≥ 85 % de champs corrects.
 
-    python ai/eval/eval_report.py            # service IA sur http://127.0.0.1:8000
+    python ai/eval/eval_report.py            # service IA sur http://127.0.0.1:8001
 """
 from __future__ import annotations
 

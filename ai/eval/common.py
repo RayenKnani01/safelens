@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import unicodedata
 from pathlib import Path
 
 RESULTS = Path(__file__).resolve().parent / "results"
-SERVICE = "http://127.0.0.1:8000"
+SERVICE = os.environ.get("SAFELENS_AI_URL", "http://127.0.0.1:8001")
 
 
 def norm(text: str) -> str:
