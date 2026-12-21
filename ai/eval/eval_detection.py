@@ -38,7 +38,7 @@ def evaluate(model_path: str, data: str, device: str | None) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="ai/service/models/safelens_yolo11n.pt")
-    ap.add_argument("--data", default="ai/datasets/merged/data.yaml")
+    ap.add_argument("--data", default="ai/datasets/merged2/data.yaml", help="le jeu sur lequel le modèle a été entraîné")
     ap.add_argument("--tflite")
     ap.add_argument("--device", default=None, help="0 pour la RTX, cpu sinon")
     args = ap.parse_args()
