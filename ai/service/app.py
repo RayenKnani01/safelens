@@ -27,6 +27,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 
 import gpu  # noqa: F401 - doit précéder le chargement des modèles (DLL CUDA sous Windows)
 import detection
+import assistant
 import report
 
 log = logging.getLogger("safelens.ai")
@@ -203,3 +204,32 @@ def make_report(req: report.ReportRequest, llm: report.LlmClient = Depends(repor
         raise HTTPException(503, str(e)) from e
     except ValueError as e:
         raise HTTPException(502, str(e)) from e
+
+
+# ---------- assistant (recherche, questions, synthèses) ----------
+
+def _llm_call(fn, *args):
+    try:
+        return fn(*args)
+    except report.LlmUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+
+
+@app.post("/embed")
+def embed(req: assistant.EmbedRequest, embedder: assistant.Embedder = Depends(assistant.get_embedder)) -> dict[str, Any]:
+    return _llm_call(assistant.embed, req, embedder)
+
+
+@app.post("/ask")
+def ask(req: assistant.AskRequest, llm: report.LlmClient = Depends(report.get_llm)) -> dict[str, Any]:
+    return _llm_call(assistant.ask, req, llm)
+
+
+@app.post("/summary")
+def monthly_summary(req: assistant.SummaryRequest, llm: report.LlmClient = Depends(report.get_llm)) -> dict[str, Any]:
+    return _llm_call(assistant.summary, req, llm)
+
+
+@app.post("/handover")
+def handover(req: assistant.HandoverRequest, llm: report.LlmClient = Depends(report.get_llm)) -> dict[str, Any]:
+    return _llm_call(assistant.handover, req, llm)
