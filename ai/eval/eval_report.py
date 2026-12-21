@@ -43,7 +43,7 @@ def main() -> None:
             t = time.time()
             r = http.post(f"{args.url}/report", json={"transcript": c["note"], "language": c["language"]})
             r.raise_for_status()
-            out = r.json()
+            out = r.json()["proposal"]
             sev = severity(out["probability"], out["consequence"])
             ok = {
                 "type": out["type"] == c["type"],
