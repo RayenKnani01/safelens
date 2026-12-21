@@ -34,6 +34,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default=SERVICE)
     ap.add_argument("--cases", default=str(Path(__file__).with_name("report_cases.json")))
+    ap.add_argument("--name", default="report_accuracy", help="nom du fichier de résultats")
     args = ap.parse_args()
     cases = json.loads(Path(args.cases).read_text(encoding="utf-8"))
 
@@ -77,7 +78,7 @@ def main() -> None:
         "mean_seconds": round(sum(r["seconds"] for r in rows) / n, 2),
     }
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    save("report_accuracy", {"summary": summary, "rows": rows})
+    save(args.name, {"summary": summary, "rows": rows})
 
 
 if __name__ == "__main__":

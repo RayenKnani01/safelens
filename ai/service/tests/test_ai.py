@@ -186,3 +186,11 @@ def test_report_takes_the_place_from_the_note_when_the_llm_leaves_it_empty():
     assert report.find_place("fuite au niveau de V-12") == "V-12"
     assert report.find_place("عامل في منطقة الحفر بدون خوذة") == "منطقة الحفر"
     assert report.find_place("worker on the drilling floor without helmet") == "floor"
+
+
+def test_direct_severity_moves_the_risk_matrix_to_the_estimated_level():
+    assert report.align_risk(3, 3, "medium") == (3, 3)
+    p, c = report.align_risk(3, 3, "high")
+    assert report.matrix_severity(p, c) == "high" and abs(p - 3) + abs(c - 3) == 1
+    assert report.matrix_severity(*report.align_risk(2, 2, "critical")) == "critical"
+    assert report.matrix_severity(*report.align_risk(5, 5, "low")) == "low"
