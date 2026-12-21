@@ -181,3 +181,8 @@ def test_report_takes_the_place_from_the_note_when_the_llm_leaves_it_empty():
     assert p["missing"] == []
     assert report.find_place("fumée près de la pompe P-101 et du bac 3") == "pompe P-101, bac 3"
     assert report.find_place("il y a un souci") == ""
+    assert report.find_place("glissé dans l'escalier de la torchère, entorse") == "escalier de la torchère"
+    assert report.find_place("câble provisoire près du forage SK-4.") == "forage SK-4"
+    assert report.find_place("fuite au niveau de V-12") == "V-12"
+    assert report.find_place("عامل في منطقة الحفر بدون خوذة") == "منطقة الحفر"
+    assert report.find_place("worker on the drilling floor without helmet") == "floor"

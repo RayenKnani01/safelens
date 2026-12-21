@@ -143,12 +143,23 @@ def get_llm() -> LlmClient:
     return OllamaClient()
 
 
-PLACE_WORDS = (r"derrick|bac|pompe|puits|zone|unit[ée]|salle de contr[ôo]le|quai|pipeline|plate-?forme|champ|terminal"
-               r"|atelier|r[ée]servoir|compresseur|s[ée]parateur|torche|vanne|station|d[ée]p[ôo]t|parc|citerne|manifold"
-               r"|tank|pump|well|platform|area")
+PLACE_WORDS = (
+    # français
+    r"derrick|bac|pompe|puits|forage|zone|unit[ée]|salle de contr[ôo]le|salle|local|quai|pipeline|ligne|plate-?forme|champ"
+    r"|terminal|atelier|r[ée]servoir|compresseur|s[ée]parateur|torch[eè]re?|vanne|station|d[ée]p[ôo]t|parc|citerne|manifold"
+    r"|[ée]chafaudage|rack|groupe [ée]lectrog[èe]ne|g[ée]n[ée]rateur|escalier|armoire|bureau|cl[ôo]ture|cuisine|magasin"
+    r"|entrep[ôo]t|poste|laboratoire|base de vie|parking|portail|chaudi[èe]re|four|colonne|ballon|[ée]changeur|plancher"
+    # anglais
+    r"|tank|pump|well|platform|area|room|house|floor|gate|warehouse|kitchen|camp|yard|deck|rig|flare|separator"
+    r"|compressor|generator|office|line"
+    # arabe et derja
+    r"|منطقة|مضخة|المضخة|خزان|الخزان|غرفة|محطة|مولد|المولد|الشعلة|بئر|البئر|الحفر|الورشة|المخزن|المكتب|الرصيف|الأنبوب|الصمام"
+    r"|البارك|البومبة|اللوكال|الجينيراتور|التورشار|الشانطي|الديبو|الماڨازان|المڨازة")
+STOP = r"et|avec|où|qui|il|elle|ils|on|mais|car|donc|pendant|pour|sans|and|with|without|during|while|near|و|أثناء|وقت|بلا|بدون"
 PLACE_RE = re.compile(
-    rf"\b(?:{PLACE_WORDS})\b(?:(?!\s(?:et|avec|où|qui|il|elle|ils|on|mais|car|donc|and|with)\s)[^,.;!?\n]){{0,40}}",
+    rf"\b(?:{PLACE_WORDS})\b(?:(?!\s(?:{STOP})\s)[^,.;:!?،\n]){{0,40}}",
     re.IGNORECASE)
+TAG_RE = re.compile(r"\b[A-Z]{1,4}-\d{1,4}\b")  # repère d'équipement : P-102, V-12, SK-4
 
 
 def find_place(transcript: str) -> str:
@@ -161,6 +172,8 @@ def find_place(transcript: str) -> str:
             found.append(text)
         if len(found) == 2:
             break
+    if not found:
+        found = list(dict.fromkeys(TAG_RE.findall(transcript or "")))[:2]
     return ", ".join(found)[:200]
 
 
