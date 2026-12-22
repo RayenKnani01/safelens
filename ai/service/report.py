@@ -46,8 +46,6 @@ class ReportProposal(BaseModel):
     type: IncidentType
     probability: int = Field(ge=1, le=5, description="1 = rare … 5 = presque certain")
     consequence: int = Field(ge=1, le=5, description="1 = négligeable … 5 = catastrophique")
-    severity: Literal["low", "medium", "high", "critical"] | None = Field(
-        default=None, description="Gravité globale estimée directement avec la grille HSE")
     risk_justification: str = Field(default="", max_length=300, description="Une phrase : pourquoi ces deux notes")
     place: str = Field(default="", max_length=200, description="Lieu cité dans la note (zone, unité, équipement, site), sinon vide")
     missing: list[str] = Field(default_factory=list, max_length=5, description="Champs que la note ne permet pas de remplir")
@@ -90,17 +88,6 @@ Règles :
   5 catastrophique (décès, explosion, incendie majeur). Feu ou fumée près d'hydrocarbures → au moins 4.
 - Ne donne 5 que si la transcription ou les détections le montrent clairement. En cas de doute, prends la note
   la plus basse : l'inspecteur peut la relever.
-- severity : la gravité globale, en appliquant cette grille (la pire issue réaliste si rien ne change) :
-  low = aucune blessure possible à court terme, écart d'organisation ou de rangement, petite fuite déjà contenue,
-        EPI absent hors de toute tâche dangereuse ;
-  medium = blessure légère possible (premiers soins), petit rejet contenu sur site, EPI manquant pendant une tâche
-        courante, presque-accident à faible énergie ;
-  high = blessure grave réaliste ou rejet non contenu : EPI manquant pendant levage, travail en hauteur ou travaux
-        à chaud, travail en hauteur sans protection, pièces sous tension accessibles, départ de feu ou fumée maîtrisés,
-        blessure avec arrêt ;
-  critical = mort, explosion ou incendie majeur possibles maintenant : gaz ou H2S libéré, source d'ignition près
-        d'hydrocarbures, grand déversement qui atteint le sol naturel ou la mer, blessé grave, feu non maîtrisé.
-  probability et consequence doivent être cohérentes avec cette gravité.
 - risk_justification : une phrase qui justifie les deux notes par des faits observés.
 - hazards : dangers concrets observés. actions : 1 à 3 actions correctives immédiates.
 - questions : seulement si une information importante manque (lieu exact, blessés, état actuel) ; sinon liste vide.
@@ -190,27 +177,6 @@ def find_place(transcript: str) -> str:
     return ", ".join(found)[:200]
 
 
-SEVERITIES = ["low", "medium", "high", "critical"]
-DIRECT_SEVERITY = os.environ.get("REPORT_DIRECT_SEVERITY", "1") != "0"
-
-
-def matrix_severity(p: int, c: int) -> str:
-    s = p * c
-    return "critical" if s >= 15 else "high" if s >= 10 else "medium" if s >= 5 else "low"
-
-
-def align_risk(p: int, c: int, severity: str) -> tuple[int, int]:
-    """Note probabilité × conséquence la plus proche de celle du modèle qui tombe dans la gravité qu'il a estimée.
-
-    Le petit modèle juge mieux la gravité d'ensemble que deux notes séparées dont le produit amplifie les écarts ;
-    on garde ses deux notes autant que possible pour que la matrice reste lisible par l'inspecteur."""
-    if matrix_severity(p, c) == severity:
-        return p, c
-    best = min(((abs(pp - p) + abs(cc - c), -cc, pp, cc) for pp in range(1, 6) for cc in range(1, 6)
-                if matrix_severity(pp, cc) == severity))
-    return best[2], best[3]
-
-
 def generate(req: ReportRequest, llm: LlmClient) -> dict[str, Any]:
     schema = ReportProposal.model_json_schema()
     messages = build_messages(req)
@@ -225,9 +191,6 @@ def generate(req: ReportRequest, llm: LlmClient) -> dict[str, Any]:
                 proposal.probability = proposal.consequence = 1
                 proposal.risk_justification = "Aucune observation (ni note vocale ni objet détecté) : risque à préciser."
                 proposal.missing.append("severity")
-            elif DIRECT_SEVERITY and proposal.severity in SEVERITIES:
-                proposal.probability, proposal.consequence = align_risk(
-                    proposal.probability, proposal.consequence, proposal.severity)
             # Ce que l'inspecteur devra compléter à la main, sans dépendre de l'humeur du LLM.
             proposal.place = proposal.place.strip() or find_place(req.transcript)
             if not proposal.place and not (req.place or "").strip():
