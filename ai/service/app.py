@@ -45,10 +45,9 @@ ALLOWED_LANGUAGES = [x.strip() for x in os.getenv("WHISPER_LANGUAGES", "fr,ar").
 MAX_AUDIO_BYTES = int(float(os.getenv("MAX_AUDIO_MB", "25")) * 1024 * 1024)
 
 # Amorce : oriente Whisper vers le vocabulaire HSE et le mélange derja / français.
-INITIAL_PROMPT = os.getenv(
-    "WHISPER_PROMPT",
-    "Rapport HSE sur un site pétrolier : casque, gilet, EPI, fuite, déversement, fumée, feu, pompe, vanne, séparateur.",
-)
+# Pas d'invite par défaut : avec une invite (même en « hotwords »), large-v3-turbo saute souvent la première phrase
+# de la note, qui donne justement le site et le lieu (« Signalement à El Borma, au parc à tubes… »).
+INITIAL_PROMPT = os.getenv("WHISPER_PROMPT", "").strip() or None
 
 
 class Transcriber(Protocol):
@@ -112,7 +111,16 @@ def get_transcriber() -> Transcriber:
 async def lifespan(_: FastAPI):
     # Charge le modèle au démarrage (téléchargé au premier lancement), sauf en test.
     if os.getenv("SAFELENS_AI_LAZY") != "1":
-        threading.Thread(target=get_transcriber, daemon=True).start()
+        def warm() -> None:
+            get_transcriber()  # Whisper d'abord, puis le modèle de rédaction, pour qu'ils tiennent ensemble sur le GPU
+            try:
+                llm = report.get_llm()
+                if hasattr(llm, "warm_up"):
+                    llm.warm_up()
+            except Exception as e:  # Ollama pas encore lancé : il se chargera au premier rapport
+                logging.getLogger(__name__).warning("Préchargement du modèle de rédaction impossible : %s", e)
+
+        threading.Thread(target=warm, daemon=True).start()
     yield
 
 
