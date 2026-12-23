@@ -45,10 +45,9 @@ ALLOWED_LANGUAGES = [x.strip() for x in os.getenv("WHISPER_LANGUAGES", "fr,ar").
 MAX_AUDIO_BYTES = int(float(os.getenv("MAX_AUDIO_MB", "25")) * 1024 * 1024)
 
 # Amorce : oriente Whisper vers le vocabulaire HSE et le mélange derja / français.
-INITIAL_PROMPT = os.getenv(
-    "WHISPER_PROMPT",
-    "Rapport HSE sur un site pétrolier : casque, gilet, EPI, fuite, déversement, fumée, feu, pompe, vanne, séparateur.",
-)
+# Pas d'invite par défaut : avec une invite (même en « hotwords »), large-v3-turbo saute souvent la première phrase
+# de la note, qui donne justement le site et le lieu (« Signalement à El Borma, au parc à tubes… »).
+INITIAL_PROMPT = os.getenv("WHISPER_PROMPT", "").strip() or None
 
 
 class Transcriber(Protocol):
