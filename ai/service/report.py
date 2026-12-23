@@ -19,7 +19,9 @@ log = logging.getLogger("safelens.ai.report")
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
 LLM_MODEL = os.getenv("LLM_MODEL", "qwen2.5:3b")
-LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "180"))
+LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "60"))
+# Garde le modèle chargé sur le GPU entre deux rapports : le recharger coûte environ 7 s.
+LLM_KEEP_ALIVE = os.getenv("LLM_KEEP_ALIVE", "60m")
 
 MISSING_FIELDS = ("type", "place", "severity", "description")
 
@@ -128,7 +130,7 @@ class OllamaClient:
             r = httpx.post(
                 f"{OLLAMA_URL}/api/chat",
                 json={"model": LLM_MODEL, "messages": messages, "format": schema, "stream": False,
-                      "options": {"temperature": 0.1, "num_ctx": 4096}},
+                      "keep_alive": LLM_KEEP_ALIVE, "options": {"temperature": 0.1, "num_ctx": 4096}},
                 timeout=LLM_TIMEOUT,
             )
         except httpx.HTTPError as e:
@@ -137,6 +139,11 @@ class OllamaClient:
             raise LlmUnavailable(f"Modèle {LLM_MODEL} absent : lancez « ollama pull {LLM_MODEL} »")
         r.raise_for_status()
         return r.json()["message"]["content"]
+
+    def warm_up(self) -> None:
+        """Charge le modèle sur le GPU au démarrage, pour que le premier rapport ne paie pas le chargement."""
+        httpx.post(f"{OLLAMA_URL}/api/generate", json={"model": LLM_MODEL, "prompt": "", "keep_alive": LLM_KEEP_ALIVE},
+                   timeout=LLM_TIMEOUT)
 
 
 def get_llm() -> LlmClient:

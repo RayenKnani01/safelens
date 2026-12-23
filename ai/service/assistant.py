@@ -14,7 +14,7 @@ from typing import Any, Protocol
 import httpx
 from pydantic import BaseModel, Field, field_validator
 
-from report import LLM_TIMEOUT, OLLAMA_URL, LlmClient, LlmUnavailable
+from report import LLM_KEEP_ALIVE, LLM_TIMEOUT, OLLAMA_URL, LlmClient, LlmUnavailable
 
 EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
 
@@ -32,7 +32,7 @@ class OllamaEmbedder:
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         try:
-            r = httpx.post(f"{OLLAMA_URL}/api/embed", json={"model": self.model, "input": texts}, timeout=LLM_TIMEOUT)
+            r = httpx.post(f"{OLLAMA_URL}/api/embed", json={"model": self.model, "input": texts, "keep_alive": LLM_KEEP_ALIVE}, timeout=LLM_TIMEOUT)
         except httpx.HTTPError as e:
             raise LlmUnavailable(f"Ollama injoignable ({OLLAMA_URL}) : {e}") from e
         if r.status_code == 404:

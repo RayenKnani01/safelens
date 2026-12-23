@@ -112,7 +112,16 @@ def get_transcriber() -> Transcriber:
 async def lifespan(_: FastAPI):
     # Charge le modèle au démarrage (téléchargé au premier lancement), sauf en test.
     if os.getenv("SAFELENS_AI_LAZY") != "1":
-        threading.Thread(target=get_transcriber, daemon=True).start()
+        def warm() -> None:
+            get_transcriber()  # Whisper d'abord, puis le modèle de rédaction, pour qu'ils tiennent ensemble sur le GPU
+            try:
+                llm = report.get_llm()
+                if hasattr(llm, "warm_up"):
+                    llm.warm_up()
+            except Exception as e:  # Ollama pas encore lancé : il se chargera au premier rapport
+                logging.getLogger(__name__).warning("Préchargement du modèle de rédaction impossible : %s", e)
+
+        threading.Thread(target=warm, daemon=True).start()
     yield
 
 
