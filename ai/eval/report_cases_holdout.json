@@ -1,0 +1,22 @@
+[
+  {"id": "h01", "language": "fr", "note": "Au poste de chargement des camions, un chauffeur fume à côté de la citerne pendant le remplissage.", "type": "fire", "severity": "critical", "place": "poste de chargement", "place_alt": ["citerne"]},
+  {"id": "h02", "language": "fr", "note": "Le garde-corps de la passerelle du ballon séparateur est desserré, il bouge quand on s'appuie.", "type": "fall", "severity": "high", "place": "passerelle", "place_alt": ["ballon séparateur"]},
+  {"id": "h03", "language": "fr", "note": "Quelques gouttes de gasoil sous le groupe électrogène du camp, déjà absorbées avec du sable.", "type": "spill", "severity": "low", "place": "groupe électrogène", "place_alt": ["camp"]},
+  {"id": "h04", "language": "fr", "note": "Un mécanicien meule une bride sans lunettes ni écran facial dans l'atelier.", "type": "ppe", "severity": "medium", "place": "atelier"},
+  {"id": "h05", "language": "fr", "note": "Alarme H2S au puits EB-7, l'équipe s'est mise à l'abri, la vanne de tête a été fermée à distance.", "type": "leak", "severity": "critical", "place": "EB-7", "place_alt": ["puits"]},
+  {"id": "h06", "language": "fr", "note": "Rallonge électrique abîmée qui traverse l'allée du magasin, gaine fendue sur dix centimètres.", "type": "electrical", "severity": "medium", "place": "magasin"},
+  {"id": "h07", "language": "fr", "note": "Un camion a reculé sans guide et a frôlé un opérateur derrière lui au parking du dépôt, pas de blessé.", "type": "near_miss", "severity": "high", "place": "parking du dépôt", "place_alt": ["dépôt"]},
+  {"id": "h08", "language": "en", "note": "Small flange weep on the gas compressor discharge line, gas detector reads 5 percent LEL, area isolated.", "type": "leak", "severity": "high", "place": "compressor", "place_alt": ["discharge line"]},
+  {"id": "h09", "language": "en", "note": "Housekeeping: oily rags and empty paint cans piled next to the welding booth.", "type": "fire", "severity": "medium", "place": "welding booth"},
+  {"id": "h10", "language": "en", "note": "A contractor fell about two meters from a ladder at the tank farm, he hit his head and was taken to hospital.", "type": "fall", "severity": "critical", "place": "tank farm"},
+  {"id": "h11", "language": "en", "note": "Visitor walked into the process area wearing sneakers instead of safety shoes.", "type": "ppe", "severity": "low", "place": "process area"},
+  {"id": "h12", "language": "ar", "note": "تسرب مياه منتجة مالحة من خط التجميع قرب البئر 4، البقعة حوالي عشرة أمتار وتصل إلى الرمل.", "type": "spill", "severity": "high", "place": "خط التجميع", "place_alt": ["البئر 4"]},
+  {"id": "h13", "language": "ar", "note": "شرارة ودخان خفيف من مفتاح كهربائي في غرفة التحكم، تم قطع التيار.", "type": "electrical", "severity": "high", "place": "غرفة التحكم"},
+  {"id": "h14", "language": "ar", "note": "عامل يصعد إلى سطح الخزان دون حزام أمان على ارتفاع عشرة أمتار.", "type": "fall", "severity": "critical", "place": "الخزان"},
+  {"id": "h15", "language": "ar", "note": "مطفأة الحريق في الورشة غير موجودة في مكانها منذ يومين.", "type": "other", "severity": "low", "place": "الورشة"},
+  {"id": "dzh1", "language": "ar", "note": "فما واحد يلحم قدام البومبة وما فماش بيرمي دو فو، وريحة الغاز موجودة.", "type": "fire", "severity": "critical", "place": "البومبة"},
+  {"id": "dzh2", "language": "ar", "note": "الشانطي متاع الحفر فيه برشا حديد مرمي في الثنية، واحد تعثر أما ما صارلو شي.", "type": "near_miss", "severity": "medium", "place": "الشانطي"},
+  {"id": "dzh3", "language": "ar", "note": "الزيت قاعد يقطر من الكومبرسور، تقريب لتر في النهار، حطينا بيدون تحتو.", "type": "leak", "severity": "low", "place": "الكومبرسور"},
+  {"id": "mxh1", "language": "fr", "note": "Le bras de chargement du quai de La Skhira a lâché du brut sur le pont du tanker, environ 500 litres, une partie est partie à la mer.", "type": "spill", "severity": "critical", "place": "quai", "place_alt": ["La Skhira", "bras de chargement"]},
+  {"id": "mxh2", "language": "fr", "note": "Opérateur sans casque dans la salle de repos, il l'avait posé sur la table.", "type": "ppe", "severity": "low", "place": "salle de repos"}
+]
