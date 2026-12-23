@@ -27,6 +27,8 @@ def severity(p: int, c: int) -> str:
 
 def place_ok(expected: str, got: str, note: str) -> bool:
     e, g = norm(expected), norm(got)
+    if not e:
+        return not g  # note sans lieu : le bon résultat est de ne rien inventer
     return bool(g) and (e in g or g in e or e in norm(note) and any(w in g for w in e.split() if len(w) > 2))
 
 

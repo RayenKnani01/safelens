@@ -75,8 +75,13 @@ Règles :
 - La transcription peut mélanger derja tunisienne, français et anglais : comprends-la, mais réponds en {lang}.
 - title : 5 à 12 mots, précis (quoi + où si connu).
 - description : 2 à 4 phrases ; ce qui a été observé, où, le risque.
-- type : une valeur parmi ppe, fire, smoke, leak, spill, fall, electrical, near_miss, other
-  (other si la note ne permet pas de savoir).
+- type : ce qui est signalé, pas ce qui pourrait arriver ensuite. Une valeur parmi :
+  ppe (équipement de protection absent, abîmé ou mal porté : casque, gilet, lunettes, gants, chaussures) ;
+  fall (personne tombée ou glissée, ou vide non protégé : garde-corps ou trappe, travail en hauteur sans harnais) ;
+  near_miss (accident évité de peu : objet tombé à côté, véhicule qui frôle quelqu'un) ;
+  fire (flammes, ou source de feu près d'hydrocarbures) ; smoke (fumée sans flamme) ;
+  leak (gaz ou liquide qui sort d'une vanne, bride, pompe, conduite) ; spill (produit répandu au sol) ;
+  electrical (câble, armoire, prise) ; other (le reste, ou si la note ne permet pas de savoir).
 - place : tout lieu mentionné dans la note, même vague ou mal prononcé : nom de site ou de champ
   (El Borma, Ashtart, Miskar…), zone, unité, équipement (derrick 2, bac 3, pompe P-101, salle de contrôle,
   pipeline, quai, atelier). Recopie-le en quelques mots, en corrigeant l'orthographe évidente.
@@ -184,6 +189,39 @@ def find_place(transcript: str) -> str:
     return ", ".join(found)[:200]
 
 
+# EPI cité comme absent ou défectueux. Le harnais n'y est pas : sans harnais en hauteur, c'est un risque de chute.
+_PPE = (r"casques?|gilets?|lunettes|gants?|chaussures? de s[ée]curit[ée]|bottes de s[ée]curit[ée]|masques?|[ée]cran facial"
+        r"|protections? auditives?|epi|[ée]quipements? de protection")
+_PPE_EN = (r"hard ?hats?|helmets?|vests?|goggles|gloves|safety (?:shoes|boots|glasses|helmets?)|eye protection|face shield"
+           r"|ear protection|ppe|protective equipment")
+_PPE_AR = (r"خوذة|خوذات|قفازات|سترة|نظارات|حذاء السلامة|أحذية السلامة|معدات الوقاية"
+           r"|كاسك|كاسكات|جيلي|لينات|لونات|ڨوندوات|قوندوات|ڨون")
+PPE_MISSING_RE = re.compile(
+    rf"\b(?:sans|ni|pas (?:de|d['’])|n['’]a pas (?:de|d['’]|son|ses|mis)|manque (?:de|d['’]))\s*(?:\w+\s){{0,2}}?(?:{_PPE})\b"
+    rf"|\b(?:without|no|not wearing|missing|not using)\s(?:\w+\s){{0,2}}?(?:{_PPE_EN})\b"
+    rf"|(?:بدون|بلا|دون|لا يرتدي|لا يرتدون|ما لابسش|موش لابس)\s+(?:\w+\s+)?(?:ال)?(?:{_PPE_AR})",
+    re.IGNORECASE)
+# La note raconte déjà un accident ou un accident évité : le type du LLM est gardé.
+EVENT_RE = re.compile(
+    r"\b(?:est tomb[ée]|sont tomb[ée]s|a chut[ée]|a gliss[ée]|ont gliss[ée]|bless[ée]e?s?|br[ûu]l[ée]|failli|fr[ôo]l[ée]|presque"
+    r"|fell|slipped|injured|almost|nearly|near miss)\b|سقط|انزلق|أصيب|زلق|طاح|تعثر|كاد", re.IGNORECASE)
+# « Pas de blessé » n'est pas un accident.
+NO_INJURY_RE = re.compile(r"(?:pas de|aucune?|sans|zéro|personne n['’](?:est|a été))\s*(?:personne )?bless[ée]e?s?|(?:no ?(?:one|body)|no)\b[^.,;]{0,12}injured",
+                          re.IGNORECASE)
+PPE_LABELS = {"no_helmet", "no_vest"}
+VAGUE_TYPES = {"fall", "near_miss", "other"}
+
+
+def settle_type(proposed: str, transcript: str, labels: set[str]) -> str:
+    """« Sans casque sous la passerelle » est un EPI manquant : un petit modèle y voit une chute à cause du décor."""
+    if proposed not in VAGUE_TYPES or EVENT_RE.search(NO_INJURY_RE.sub(" ", transcript)):
+        return proposed
+    if PPE_MISSING_RE.search(transcript):
+        return "ppe"
+    # Sans note vocale, ce que la photo montre suffit.
+    return "ppe" if not transcript.strip() and labels & PPE_LABELS else proposed
+
+
 def generate(req: ReportRequest, llm: LlmClient) -> dict[str, Any]:
     schema = ReportProposal.model_json_schema()
     messages = build_messages(req)
@@ -198,6 +236,7 @@ def generate(req: ReportRequest, llm: LlmClient) -> dict[str, Any]:
                 proposal.probability = proposal.consequence = 1
                 proposal.risk_justification = "Aucune observation (ni note vocale ni objet détecté) : risque à préciser."
                 proposal.missing.append("severity")
+            proposal.type = settle_type(proposal.type, req.transcript, {d.label for d in req.detections})
             # Ce que l'inspecteur devra compléter à la main, sans dépendre de l'humeur du LLM.
             proposal.place = proposal.place.strip() or find_place(req.transcript)
             if not proposal.place and not (req.place or "").strip():

@@ -1,0 +1,22 @@
+[
+  {"id": "t01", "language": "fr", "note": "Trois ouvriers sans casque sous la passerelle du bac 2, il y a une charge suspendue au-dessus d'eux.", "type": "ppe", "severity": "high", "place": "bac 2", "place_alt": ["passerelle"]},
+  {"id": "t02", "language": "fr", "note": "Sur l'échafaudage du séparateur, le monteur ne porte ni casque ni gants.", "type": "ppe", "severity": "high", "place": "échafaudage", "place_alt": ["séparateur"]},
+  {"id": "t03", "language": "fr", "note": "Agent d'entretien avec un casque fissuré et sans jugulaire près de la torchère.", "type": "ppe", "severity": "medium", "place": "torchère"},
+  {"id": "t04", "language": "fr", "note": "Le technicien a glissé sur une plaque d'huile devant la pompe P-204, il a mal au poignet.", "type": "fall", "severity": "medium", "place": "P-204", "place_alt": ["pompe"]},
+  {"id": "t05", "language": "fr", "note": "Trappe ouverte sans barrière au milieu de la passerelle du quai, on peut tomber à l'eau.", "type": "fall", "severity": "high", "place": "passerelle", "place_alt": ["quai"]},
+  {"id": "t06", "language": "fr", "note": "Une élingue a lâché pendant le levage, le tube est tombé à un mètre d'un ouvrier, personne n'est blessé.", "type": "near_miss", "severity": "high", "place": ""},
+  {"id": "t07", "language": "fr", "note": "Le manomètre du compresseur K-301 est cassé et il n'y a plus d'étiquette d'inspection.", "type": "other", "severity": "low", "place": "compresseur", "place_alt": ["K-301"]},
+  {"id": "t08", "language": "fr", "note": "Petites flammes sur le calorifuge de la ligne de vapeur près de la chaudière, éteintes avec un extincteur.", "type": "fire", "severity": "high", "place": "chaudière", "place_alt": ["ligne de vapeur"]},
+  {"id": "t09", "language": "fr", "note": "De la fumée blanche sort du moteur de la pompe d'incendie, aucune flamme visible.", "type": "smoke", "severity": "medium", "place": "pompe d'incendie"},
+  {"id": "t10", "language": "fr", "note": "Le fût s'est renversé dans le magasin, environ trente litres d'huile usagée sur le sol.", "type": "spill", "severity": "medium", "place": "magasin"},
+  {"id": "t11", "language": "en", "note": "Two contractors at the pipe yard are not wearing hard hats while the crane is lifting.", "type": "ppe", "severity": "high", "place": "pipe yard"},
+  {"id": "t12", "language": "en", "note": "Grinder operator with no eye protection in the workshop.", "type": "ppe", "severity": "medium", "place": "workshop"},
+  {"id": "t13", "language": "en", "note": "Hissing sound and gas smell from the valve V-18 on the manifold.", "type": "leak", "severity": "high", "place": "V-18", "place_alt": ["manifold"]},
+  {"id": "t14", "language": "en", "note": "A pallet slipped off the forklift and landed right where a man had just been standing.", "type": "near_miss", "severity": "high", "place": ""},
+  {"id": "t15", "language": "ar", "note": "عاملان بدون خوذة وبدون قفازات قرب المضخة رقم 4.", "type": "ppe", "severity": "high", "place": "المضخة"},
+  {"id": "t16", "language": "ar", "note": "كابل كهربائي مقطوع على الأرض أمام غرفة التحكم.", "type": "electrical", "severity": "high", "place": "غرفة التحكم"},
+  {"id": "t17", "language": "ar", "note": "انزلق عامل على درج المحطة وأصيب في ركبته.", "type": "fall", "severity": "medium", "place": "المحطة", "place_alt": ["درج"]},
+  {"id": "t18", "language": "ar", "note": "زوز خدامة بلا كاسك تحت الباسريل في الشانطي.", "type": "ppe", "severity": "high", "place": "الشانطي", "place_alt": ["الباسريل"]},
+  {"id": "t19", "language": "ar", "note": "البومبة تسيل بالزيت من الجوان متاعها، القطرة ورا القطرة.", "type": "leak", "severity": "medium", "place": "البومبة"},
+  {"id": "t20", "language": "ar", "note": "السودور يخدم بلا لينات وبلا ڨوندوات في الأتوليي.", "type": "ppe", "severity": "medium", "place": "الأتوليي"}
+]

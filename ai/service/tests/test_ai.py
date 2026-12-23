@@ -96,6 +96,31 @@ def test_arabic_language_requested_in_prompt():
     assert "arabe" in llm.calls[0][0]["content"]
 
 
+def _type(note, proposed="fall", labels=()):
+    llm = FakeLlm({**GOOD, "type": proposed})
+    body = {"transcript": note, "detections": [{"label": l, "confidence": 0.8} for l in labels]}
+    return client({report.get_llm: lambda: llm}).post("/report", json=body).json()["proposal"]["type"]
+
+
+def test_missing_ppe_is_not_reported_as_a_fall():
+    for note in ["Deux agents sans casque sous la passerelle, risque de chute d'objets",
+                 "Le monteur ne porte ni casque ni gants sur l'échafaudage",
+                 "Il n'a pas de lunettes de protection",
+                 "Agent sans son casque, pas de blessé",
+                 "Workers are not wearing hard hats under the crane",
+                 "عامل بدون خوذة قرب المضخة", "خدام بلا كاسك تحت الباسريل"]:
+        assert _type(note) == "ppe", note
+    assert _type("", labels=["no_helmet"]) == "ppe"  # photo seule
+
+
+def test_a_real_fall_or_another_danger_keeps_its_type():
+    for note in ["Un agent sans casque est tombé de l'échelle", "Travail en hauteur sans harnais",
+                 "Garde-corps desserré sur la passerelle", "سقط عامل بدون خوذة", "Zone sans éclairage près du bac"]:
+        assert _type(note) == "fall", note
+    assert _type("Fuite sur la vanne, opérateur sans gants", proposed="leak") == "leak"
+    assert _type("Le tube a failli tomber sur un agent sans casque", proposed="near_miss") == "near_miss"
+
+
 # ---------- /detect ----------
 
 def test_detect_returns_boxes_counts_and_hazards():
