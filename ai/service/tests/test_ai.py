@@ -211,3 +211,8 @@ def test_report_takes_the_place_from_the_note_when_the_llm_leaves_it_empty():
     assert report.find_place("fuite au niveau de V-12") == "V-12"
     assert report.find_place("عامل في منطقة الحفر بدون خوذة") == "منطقة الحفر"
     assert report.find_place("worker on the drilling floor without helmet") == "floor"
+
+
+def test_a_leak_needs_less_certainty_than_the_other_classes():
+    assert detection.sure_enough("spill", 0.2) and not detection.sure_enough("spill", 0.1)
+    assert detection.sure_enough("no_helmet", 0.4) and not detection.sure_enough("no_helmet", 0.2)

@@ -13,6 +13,8 @@ log = logging.getLogger("safelens.ai.detect")
 
 WEIGHTS = Path(os.getenv("DETECTOR_WEIGHTS", Path(__file__).parent / "models" / "safelens_yolo11n.pt"))
 CONF = float(os.getenv("DETECTOR_CONF", "0.35"))
+# Une fuite prend toutes les formes, donc le modèle en est moins sûr. Seuil choisi sur la validation : ai/eval/class_threshold.py
+CLASS_CONF = {"spill": float(os.getenv("DETECTOR_CONF_SPILL", "0.15"))}
 DEVICE = os.getenv("DETECTOR_DEVICE", "auto")  # auto = GPU NVIDIA s'il y en a un
 
 # Ce que chaque classe signifie pour un rapport HSE.
@@ -33,6 +35,10 @@ class Detector(Protocol):
     def detect(self, path: str) -> dict[str, Any]: ...
 
 
+def sure_enough(label: str, confidence: float) -> bool:
+    return confidence >= CLASS_CONF.get(label, CONF)
+
+
 class YoloDetector:
     def __init__(self) -> None:
         if not WEIGHTS.exists():
@@ -49,10 +55,12 @@ class YoloDetector:
 
     def detect(self, path: str) -> dict[str, Any]:
         with self.lock:
-            r = self.model.predict(path, conf=CONF, device=self.device, verbose=False)[0]
+            r = self.model.predict(path, conf=min(CONF, *CLASS_CONF.values()), device=self.device, verbose=False)[0]
         h, w = r.orig_shape
         dets = []
         for b in r.boxes:
+            if not sure_enough(r.names[int(b.cls)], float(b.conf)):
+                continue
             x1, y1, x2, y2 = (float(v) for v in b.xyxy[0])
             dets.append({
                 "label": r.names[int(b.cls)],
