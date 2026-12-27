@@ -15,7 +15,7 @@ datasets:
     license: CC BY 4.0
   - name: fire_smoke
     source: https://huggingface.co/datasets/KeenForgeAI/DBA_Fire_Smoke-corrected
-    origin: DBA-Fire (article « DBA-YOLO: A Lightweight Fire Detection Algorithm… »), version nettoyée et découpée
+    origin: "DBA-Fire (article « DBA-YOLO: A Lightweight Fire Detection Algorithm… »), version nettoyée et découpée"
     classes: flame -> fire, smoke
     parts_used: train / val / test (3 846 images)
     license: aucune licence déclarée en amont ; usage « recherche » — acceptable pour le PFE, à revoir avant un usage industriel
@@ -25,8 +25,57 @@ datasets:
     classes: Person -> person, helmet, no_helmet, vest, no_vest (+ gants, bottes, lunettes, chariot ignorés)
     parts_used: train / val (1 000 images)
     license: CC BY 4.0
-gaps:
-  - class: spill
-    note: >
-      Aucun jeu ouvert sans compte trouvé pour les fuites / déversements. Le détecteur ne connaît donc pas encore
-      cette classe ; le LLM s'appuie sur la note vocale. Ajout prévu depuis Roboflow Universe (compte gratuit).
+  # Fuites et déversements (classe spill) : Roboflow Universe, CC BY 4.0, compte gratuit. Script : ai/scripts/download_leaks.py
+  # Chaque jeu a été regardé avant d'être retenu ; ai/scripts/build_leaks.py choisit les images et sépare les scènes.
+  - name: leak/pipes
+    source: https://universe.roboflow.com/kai-bsnlf/water-leakage-bnrzx
+    content: flaques d'huile au sol, jets et gouttes sur des conduites ; conduites et pompes intactes comme contre-exemples
+    classes: oil_puddle, liquid_jet_leakage, liquid_drip_leakage -> spill
+    license: CC BY 4.0
+  - name: leak/oilfield
+    source: https://universe.roboflow.com/oil-detection/oil-leak-detection
+    content: 26 photos de brut au sol près de têtes de puits et de pompes à balancier, en terrain désertique
+    license: CC BY 4.0
+  - name: leak/plant
+    source: https://universe.roboflow.com/chiranjeevi-p2jmx/oil-leak-detection-axcq4
+    content: fuites sur réducteurs, conduites et sols d'usine
+    license: CC BY 4.0
+  - name: leak/floor
+    source: https://universe.roboflow.com/achraf-baya-chatti-tf4mp/oil-detector
+    content: taches et flaques d'huile sur béton et poussière de ciment
+    license: CC BY 4.0
+  - name: leak/substation
+    source: https://universe.roboflow.com/wwj-bjihs/oil-leakage-u9moz
+    content: huile au sol et sur les appareils de postes électriques
+    classes: sly_dmyw (huile au sol), sly_bjbmyw (huile en surface) -> spill
+    license: CC BY 4.0
+  - name: leak/indoor
+    source: https://universe.roboflow.com/kuanhan-fu-mri8i/leakage-fw7iy
+    license: CC BY 4.0
+  - name: leak/liquid
+    source: https://universe.roboflow.com/vision-fz36p/liquid-spill-danhp
+    license: CC BY 4.0
+  - name: leak/chemical
+    source: https://universe.roboflow.com/nhyan/chemical-spill-b5dmp
+    license: CC BY 4.0
+  - name: leak/corridor
+    source: https://universe.roboflow.com/workspace-zr0q9/spills-2
+    content: vidéos de sols de bureaux ; 240 images de vidéo gardées au plus, tous jeux confondus, entraînement seulement
+    license: CC BY 4.0
+rejected:  # regardés, puis écartés
+  - source: https://huggingface.co/datasets/berkimren/power-transformer-oil-leak-yolo
+    why: les boîtes entourent des disjoncteurs, pas des fuites
+  - source: https://huggingface.co/datasets/Thadzy/Oilspill
+    why: bassin de laboratoire en gris, sans annotation
+  - source: https://universe.roboflow.com/daisycat1008-outlook-com/oil-spill-detection-q6qid
+    why: ombres transformées en brut par un générateur d'images ; apprendrait que les ombres sont des fuites
+  - source: https://universe.roboflow.com/use-cases/dynamic-oil-spill-detection
+    why: vidéos de nappes en mer, annotations incomplètes ; apprendrait que la mer est une fuite
+  - source: https://universe.roboflow.com/827/leakage-3ow2y
+    why: parois de tunnel en gris
+  - source: https://universe.roboflow.com/team-206-senior-design/oil-leaks
+    why: un seul moteur, gouttes de quelques pixels
+  - source: https://universe.roboflow.com/latifa-rdsiv/chemical-spills_
+    why: 2 000 images presque identiques d'un bureau, déjà présentes dans leak/indoor et leak/corridor
+notes:
+  - Des photos de ces jeux portent le filigrane d'une banque d'images. Elles servent à entraîner, dans le cadre du PFE, et ne sont pas redistribuées ; à revoir avant un usage industriel.

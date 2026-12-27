@@ -29,3 +29,42 @@ et ne raconte pas d'accident (`settle_type` dans `ai/service/report.py`). qwen2.
 
 Score des trois champs sur les 80 notes : 69 % → 72,5 % (objectif 85 %). La gravité reste le point faible.
 Les erreurs de type restantes : presque-accident pris pour une chute, fuite et déversement confondus.
+
+# Fuites et déversements : modèle v3 (28/12/2026)
+
+v2 n'avait aucune photo de fuite à l'entraînement et n'en voyait aucune. v3 en a 1 363 (1 199 scènes différentes), plus 293 photos
+sans fuite du même genre. RTX 3050, YOLO11n, 40 époques.
+
+**Seuil.** Choisi sur la validation (148 photos de fuites) : le plus bas qui garde moins de 2 % de fausses alertes, soit 0,15.
+Mesuré ensuite sur le test (231 photos de fuites, 1 103 sans), séparé de l'entraînement par scène (`build_leaks.py`) :
+
+| Seuil | Fuites signalées | dont boîte sur la fuite | Fausses alertes |
+| --- | --- | --- | --- |
+| **0,15 (retenu)** | **80 %** | **74 %** | **2,6 %** |
+| 0,25 | 64 % | 60 % | 1,0 % |
+| 0,35 (autres classes) | 45 % | 42 % | 0,5 % |
+
+**Photos du projet**, jamais vues à l'entraînement ni pour le choix du seuil (`leak_photos.json`) :
+
+| | v2 | v3 à 0,15 |
+| --- | --- | --- |
+| Photos de fuites signalées | 0 sur 9 | 6 sur 9 |
+| dont boîte sur la fuite | 0 | 5 |
+| Fausses alertes sur les photos sans fuite | 0 sur 47 | 3 sur 47 |
+
+- `oil_1.jpg` a été mise de côté avant tout résultat : on y voit des équipes de nettoyage, mais pas d'huile. En la comptant : 6 sur 10.
+- `01_deversement_huile_ouvriers.jpg` est signalée, mais la boîte entoure un creux entre des rochers et non l'huile.
+- Manquées : `insp_02_futs_qui_fuient` (nuit, produit clair, 0,145), `02_sol_contamine_EPI` et `oil_5` (sol entièrement souillé, vu de près).
+- Fausses alertes : des arbres sombres sous la torchère, une bride rouillée, un soudeur.
+
+**Autres classes**, sur le jeu de test de v2 : mAP@0.5 moyen 0,833 → 0,835. Part des photos signalées au seuil 0,35 :
+
+| Classe | Photos | v2 | v3 |
+| --- | --- | --- | --- |
+| Feu | 428 | 90,7 % | 90,4 % |
+| Fumée | 250 | 98,4 % | 97,6 % |
+| Sans casque | 108 | 88,0 % | 88,9 % |
+| Sans gilet | 32 | 71,9 % | 75,0 % |
+
+Limites : les photos de fuites viennent surtout d'usines, de sols et de postes électriques ; 26 seulement montrent du brut sur un champ
+pétrolier. Des photos des sites d'ETAP seraient le meilleur moyen d'aller plus loin. Une fuite de gaz ne se voit pas : le modèle ne la détecte pas.
