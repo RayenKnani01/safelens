@@ -91,9 +91,15 @@ def read(root: Path, min_area: float) -> list[dict]:
     return out
 
 
-def embed(paths: list[Path], model: str, device: str):
+def embed(paths: list[Path], model: str, device: str, cache: Path):
     import torch
     from ultralytics import YOLO
+
+    names = [str(p) for p in paths]
+    if cache.exists():
+        old = torch.load(cache)
+        if old["names"] == names:
+            return old["X"]
 
     m, vecs = YOLO(model), []
     for i in range(0, len(paths), 32):
@@ -101,7 +107,9 @@ def embed(paths: list[Path], model: str, device: str):
             vecs.append(torch.nn.functional.normalize(v.flatten().float().cpu(), dim=0))
         print(f"\r  ressemblance {min(i + 32, len(paths))}/{len(paths)}", end="", flush=True)
     print()
-    return torch.stack(vecs)
+    X = torch.stack(vecs)
+    torch.save({"names": names, "X": X}, cache)
+    return X
 
 
 def main() -> None:
@@ -113,8 +121,8 @@ def main() -> None:
     ap.add_argument("--teacher", default="ai/service/models/safelens_yolo11n.pt")
     ap.add_argument("--embedder", default="yolo11n.pt")
     ap.add_argument("--avoid", type=Path, nargs="*", default=[], help="dossiers de photos d'essai à ne jamais utiliser")
-    ap.add_argument("--same", type=float, default=0.93, help="au-delà, deux images sont de la même scène")
-    ap.add_argument("--copy", type=float, default=0.985, help="au-delà, c'est la même photo")
+    ap.add_argument("--same", type=float, default=0.97, help="au-delà, deux images sont de la même scène")
+    ap.add_argument("--copy", type=float, default=0.98, help="au-delà, c'est la même photo")
     ap.add_argument("--min-area", type=float, default=0.0008)
     ap.add_argument("--video", type=int, default=240, help="images de vidéo gardées au total")
     ap.add_argument("--device", default="cpu")
@@ -124,7 +132,7 @@ def main() -> None:
     videos = sorted((e for e in entries if e["video"]), key=lambda e: h(e["origin"]))[: args.video]
     entries = [e for e in entries if not e["video"]] + videos
     avoid = [p for d in args.avoid for p in sorted(d.rglob("*")) if p.suffix.lower() in (".jpg", ".jpeg", ".png")]
-    X = embed([e["items"][0][0] for e in entries] + avoid, args.embedder, args.device)
+    X = embed([e["items"][0][0] for e in entries] + avoid, args.embedder, args.device, args.raw.parent / "leaks_embed.pt")
     n = len(entries)
     E, A = X[:n], X[n:]
 
@@ -150,6 +158,14 @@ def main() -> None:
                 worse = max((i, j), key=lambda k: (RULES[entries[k]["ds"]]["prio"], k))
                 dead.add(worse)
                 dropped["doublon"] += 1
+    # Une même photo retouchée (tournée, recolorée) ressemble moins : son nom d'origine la trahit.
+    named = defaultdict(list)
+    for i, e in enumerate(entries):
+        named[e["origin"]].append(i)
+    for same in named.values():
+        for i, j in zip(same, same[1:]):
+            if S[i, j] > 0.8:
+                parent[find(i)] = find(j)
     groups = defaultdict(list)
     for i in range(n):
         if i not in dead:
