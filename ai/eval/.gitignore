@@ -1,2 +1,6 @@
 results/plots/
 .cache/
+notes_derja/*.m4a
+notes_derja/*.wav
+notes_derja/*.mp3
+notes_derja/*.ogg

@@ -96,6 +96,31 @@ def test_arabic_language_requested_in_prompt():
     assert "arabe" in llm.calls[0][0]["content"]
 
 
+def _type(note, proposed="fall", labels=()):
+    llm = FakeLlm({**GOOD, "type": proposed})
+    body = {"transcript": note, "detections": [{"label": l, "confidence": 0.8} for l in labels]}
+    return client({report.get_llm: lambda: llm}).post("/report", json=body).json()["proposal"]["type"]
+
+
+def test_missing_ppe_is_not_reported_as_a_fall():
+    for note in ["Deux agents sans casque sous la passerelle, risque de chute d'objets",
+                 "Le monteur ne porte ni casque ni gants sur l'échafaudage",
+                 "Il n'a pas de lunettes de protection",
+                 "Agent sans son casque, pas de blessé",
+                 "Workers are not wearing hard hats under the crane",
+                 "عامل بدون خوذة قرب المضخة", "خدام بلا كاسك تحت الباسريل"]:
+        assert _type(note) == "ppe", note
+    assert _type("", labels=["no_helmet"]) == "ppe"  # photo seule
+
+
+def test_a_real_fall_or_another_danger_keeps_its_type():
+    for note in ["Un agent sans casque est tombé de l'échelle", "Travail en hauteur sans harnais",
+                 "Garde-corps desserré sur la passerelle", "سقط عامل بدون خوذة", "Zone sans éclairage près du bac"]:
+        assert _type(note) == "fall", note
+    assert _type("Fuite sur la vanne, opérateur sans gants", proposed="leak") == "leak"
+    assert _type("Le tube a failli tomber sur un agent sans casque", proposed="near_miss") == "near_miss"
+
+
 # ---------- /detect ----------
 
 def test_detect_returns_boxes_counts_and_hazards():
@@ -186,3 +211,18 @@ def test_report_takes_the_place_from_the_note_when_the_llm_leaves_it_empty():
     assert report.find_place("fuite au niveau de V-12") == "V-12"
     assert report.find_place("عامل في منطقة الحفر بدون خوذة") == "منطقة الحفر"
     assert report.find_place("worker on the drilling floor without helmet") == "floor"
+
+
+def test_a_leak_needs_less_certainty_than_the_other_classes():
+    assert detection.sure_enough("spill", 0.2) and not detection.sure_enough("spill", 0.1)
+    assert detection.sure_enough("no_helmet", 0.4) and not detection.sure_enough("no_helmet", 0.2)
+
+
+def test_a_piece_of_a_puddle_is_not_a_second_leak():
+    whole = {"label": "spill", "confidence": 0.29, "box": [0.2, 0.5, 1.0, 1.0]}
+    piece = {"label": "spill", "confidence": 0.37, "box": [0.8, 0.6, 0.98, 0.8]}
+    other = {"label": "spill", "confidence": 0.2, "box": [0.0, 0.0, 0.1, 0.1]}
+    person = {"label": "person", "confidence": 0.9, "box": [0.3, 0.6, 0.4, 0.9]}
+    out = detection.one_box_per_leak([piece, person, whole, other])
+    assert [(d["label"], d["confidence"], d["box"]) for d in out] == [
+        ("person", 0.9, person["box"]), ("spill", 0.37, whole["box"]), ("spill", 0.2, other["box"])]
