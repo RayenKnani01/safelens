@@ -216,3 +216,13 @@ def test_report_takes_the_place_from_the_note_when_the_llm_leaves_it_empty():
 def test_a_leak_needs_less_certainty_than_the_other_classes():
     assert detection.sure_enough("spill", 0.2) and not detection.sure_enough("spill", 0.1)
     assert detection.sure_enough("no_helmet", 0.4) and not detection.sure_enough("no_helmet", 0.2)
+
+
+def test_a_piece_of_a_puddle_is_not_a_second_leak():
+    whole = {"label": "spill", "confidence": 0.29, "box": [0.2, 0.5, 1.0, 1.0]}
+    piece = {"label": "spill", "confidence": 0.37, "box": [0.8, 0.6, 0.98, 0.8]}
+    other = {"label": "spill", "confidence": 0.2, "box": [0.0, 0.0, 0.1, 0.1]}
+    person = {"label": "person", "confidence": 0.9, "box": [0.3, 0.6, 0.4, 0.9]}
+    out = detection.one_box_per_leak([piece, person, whole, other])
+    assert [(d["label"], d["confidence"], d["box"]) for d in out] == [
+        ("person", 0.9, person["box"]), ("spill", 0.37, whole["box"]), ("spill", 0.2, other["box"])]

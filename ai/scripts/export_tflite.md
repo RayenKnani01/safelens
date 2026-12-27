@@ -8,3 +8,7 @@ Ultralytics n'exporte en TFLite que sous Linux ou macOS. Sous Windows, on passe 
 
 Vérification : la sortie TFLite ne diffère de l'ONNX que de 0,004 au plus (`ai/scripts/check_tflite.py`).
 Entrée [1, 640, 640, 3] (RVB 0–1, letterbox gris 114) ; sortie [1, 12, 8400] = cx, cy, w, h (pixels) + 8 scores.
+
+Si `onnx2tf` s'arrête sur « This file contains pickled data », il n'a pas pu télécharger ses images d'exemple. Lui en donner, dans le dossier
+de travail : `calibration_image_sample_data_20x128x128x3_float32.npy`, un tableau de 20 photos RVB (0–1) de 128 × 128.
+`onnx2tf` réécrit le fichier ONNX qu'on lui donne : travailler sur une copie.
