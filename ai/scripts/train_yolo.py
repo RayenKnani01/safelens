@@ -22,11 +22,15 @@ def main() -> None:
     ap.add_argument("--name", default="safelens")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--no-export", action="store_true")
+    ap.add_argument("--resume", action="store_true", help="reprend un entraînement interrompu (--model = weights/last.pt)")
     args = ap.parse_args()
 
     model = YOLO(args.model)
-    model.train(data=args.data, epochs=args.epochs, imgsz=args.imgsz, batch=args.batch,
-                project=args.project, name=args.name, patience=15, plots=True, workers=args.workers)
+    if args.resume:
+        model.train(resume=True)
+    else:
+        model.train(data=args.data, epochs=args.epochs, imgsz=args.imgsz, batch=args.batch,
+                    project=args.project, name=args.name, patience=15, plots=True, workers=args.workers)
 
     # Évaluation sur le jeu de test (jamais vu pendant l'entraînement) — critère de recette : mAP@0.5 ≥ 0,80.
     metrics = model.val(data=args.data, split="test", plots=True)
