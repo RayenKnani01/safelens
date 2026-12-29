@@ -1,4 +1,4 @@
-# Service IA SafeLens (Python)
+# Service IA DerrickSafe (Python)
 
 Transcription des notes vocales avec **Whisper** (faster-whisper), appelée par l'API NestJS.
 YOLO (détection d'images) s'ajoutera ici au Sprint 4.

@@ -1,4 +1,4 @@
-# SafeLens — Project Hub
+# DerrickSafe (formerly SafeLens) — Project Hub
 AI-powered HSE inspection platform (ETAP PFE). This repo holds docs, the full-stack Docker Compose, and AI training scripts.
 
 | Repo | Role |

@@ -1,5 +1,5 @@
 """
-Fusionne plusieurs jeux de données YOLO (export Roboflow "YOLOv8") en un seul jeu SafeLens à 8 classes.
+Fusionne plusieurs jeux de données YOLO (export Roboflow "YOLOv8") en un seul jeu DerrickSafe à 8 classes.
 
     python ai/scripts/merge_datasets.py ai/datasets/raw/* --out ai/datasets/merged
 
@@ -10,7 +10,7 @@ Formats de dossier acceptés (détectés automatiquement) :
 
 Option --cap nom=N : garde au plus N images de train pour ce jeu (choix stable), pour équilibrer.
 
-- Les classes sont reliées aux classes SafeLens par leur nom (voir SYNONYMS) ; les autres sont ignorées.
+- Les classes sont reliées aux classes DerrickSafe par leur nom (voir SYNONYMS) ; les autres sont ignorées.
 - Les polygones (segmentation) sont convertis en boîtes.
 - Sans split test, 10 % du train est mis de côté (choix stable, par hachage du nom de fichier).
 - Les images sans aucune boîte gardée sont conservées comme exemples négatifs, dans la limite de --max-negatives.
@@ -29,7 +29,7 @@ import yaml
 
 CLASSES = ["person", "helmet", "no_helmet", "vest", "no_vest", "fire", "smoke", "spill"]
 
-# Nom de classe source (minuscules, espaces/tirets normalisés) -> classe SafeLens.
+# Nom de classe source (minuscules, espaces/tirets normalisés) -> classe DerrickSafe.
 SYNONYMS: dict[str, str] = {
     # personnes
     "person": "person", "people": "person", "worker": "person", "human": "person",

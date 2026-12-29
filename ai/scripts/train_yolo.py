@@ -1,5 +1,5 @@
 """
-Entraînement YOLO11 (transfer learning depuis COCO) sur le jeu fusionné SafeLens.
+Entraînement YOLO11 (transfer learning depuis COCO) sur le jeu fusionné DerrickSafe.
 À lancer avec un GPU (PC avec carte NVIDIA, ou Colab / Kaggle) :
 
     python ai/scripts/train_yolo.py --data ai/datasets/merged/data.yaml --epochs 50
