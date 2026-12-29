@@ -12,7 +12,7 @@
       s2note: 'Vous ne voyez pas ce choix ? Touchez « En voir plus ».',
       allow: 'Autorisez les alertes', allowWhy: 'Le téléphone va vous demander l’accord. Touchez Autoriser.', allowButton: 'Autoriser les alertes', wait: 'Un instant…',
       link: 'Dernière étape', linkWhy: 'Reliez ce téléphone à votre compte. DerrickSafe s’ouvre et vous demande de confirmer.', linkButton: 'Relier à mon compte',
-      done: 'Ce téléphone est prêt', doneWhy: 'Gardez cette icône : la supprimer arrête les alertes. Pour vérifier, dans DerrickSafe : Profil → Alertes sur le téléphone.', open: 'Ouvrir DerrickSafe', again: 'Relier à nouveau',
+      done: 'Ce téléphone est prêt', doneWhy: 'Gardez cette icône : la supprimer arrête les alertes. Pour vérifier, dans DerrickSafe : Profil → Alertes sur le téléphone.', doneOther: 'Pour vérifier, dans DerrickSafe : Profil → Alertes sur le téléphone.', open: 'Ouvrir DerrickSafe', again: 'Relier à nouveau',
       denied: 'Les alertes sont refusées', deniedIos: 'Ouvrez Réglages → Notifications → Alertes, et autorisez-les. Puis revenez ici.', deniedOther: 'Touchez l’icône à gauche de l’adresse, puis autorisez les notifications. Rechargez ensuite la page.',
       old: 'Ce navigateur ne sait pas recevoir d’alertes', oldIos: 'Il faut iOS 16.4 ou plus récent.', oldOther: 'Essayez avec Chrome.',
       fromApp: 'Commencez dans DerrickSafe', fromAppWhy: 'Ouvrez DerrickSafe → Profil → Alertes sur le téléphone, puis suivez les étapes.',
@@ -26,7 +26,7 @@
       s2note: 'Can’t see it? Tap “View More”.',
       allow: 'Allow alerts', allowWhy: 'The phone will ask for your permission. Tap Allow.', allowButton: 'Allow alerts', wait: 'One moment…',
       link: 'Last step', linkWhy: 'Link this phone to your account. DerrickSafe opens and asks you to confirm.', linkButton: 'Link to my account',
-      done: 'This phone is ready', doneWhy: 'Keep this icon: deleting it stops the alerts. To check, in DerrickSafe: Profile → Alerts on the phone.', open: 'Open DerrickSafe', again: 'Link again',
+      done: 'This phone is ready', doneWhy: 'Keep this icon: deleting it stops the alerts. To check, in DerrickSafe: Profile → Alerts on the phone.', doneOther: 'To check, in DerrickSafe: Profile → Alerts on the phone.', open: 'Open DerrickSafe', again: 'Link again',
       denied: 'Alerts are blocked', deniedIos: 'Open Settings → Notifications → Alerts and allow them. Then come back here.', deniedOther: 'Tap the icon left of the address, then allow notifications. Reload the page afterwards.',
       old: 'This browser cannot receive alerts', oldIos: 'You need iOS 16.4 or later.', oldOther: 'Try with Chrome.',
       fromApp: 'Start in DerrickSafe', fromAppWhy: 'Open DerrickSafe → Profile → Alerts on the phone, then follow the steps.',
@@ -40,7 +40,7 @@
       s2note: 'لا ترى هذا الخيار؟ المس « عرض المزيد ».',
       allow: 'اسمح بالتنبيهات', allowWhy: 'سيطلب الهاتف موافقتك. المس سماح.', allowButton: 'السماح بالتنبيهات', wait: 'لحظة…',
       link: 'الخطوة الأخيرة', linkWhy: 'اربط هذا الهاتف بحسابك. سيُفتح DerrickSafe ويطلب منك التأكيد.', linkButton: 'الربط بحسابي',
-      done: 'هذا الهاتف جاهز', doneWhy: 'احتفظ بهذه الأيقونة: حذفها يوقف التنبيهات. للتحقق، في DerrickSafe: الملف الشخصي ← التنبيهات على الهاتف.', open: 'فتح DerrickSafe', again: 'الربط من جديد',
+      done: 'هذا الهاتف جاهز', doneWhy: 'احتفظ بهذه الأيقونة: حذفها يوقف التنبيهات. للتحقق، في DerrickSafe: الملف الشخصي ← التنبيهات على الهاتف.', doneOther: 'للتحقق، في DerrickSafe: الملف الشخصي ← التنبيهات على الهاتف.', open: 'فتح DerrickSafe', again: 'الربط من جديد',
       denied: 'التنبيهات مرفوضة', deniedIos: 'افتح الإعدادات ← الإشعارات ← التنبيهات واسمح بها، ثم عد إلى هنا.', deniedOther: 'المس الأيقونة بجانب العنوان، ثم اسمح بالإشعارات وأعد تحميل الصفحة.',
       old: 'هذا المتصفح لا يستطيع استقبال التنبيهات', oldIos: 'يلزم iOS 16.4 أو أحدث.', oldOther: 'جرّب مع Chrome.',
       fromApp: 'ابدأ من DerrickSafe', fromAppWhy: 'افتح DerrickSafe ← الملف الشخصي ← التنبيهات على الهاتف، ثم اتبع الخطوات.',
@@ -170,7 +170,7 @@
     const connect = el('a', { class: linked ? 'button plain' : 'button', id: 'link', href: link, on: () => { store.set('linked', endpoint); setTimeout(render, 1500); } }, linked ? t.again : t.linkButton);
     if (!linked) return show(h1(t.link), p(t.linkWhy), end(connect));
     const tick = el('div', { class: 'done' }, icon('check'));
-    show(tick, h1(t.done), p(t.doneWhy), end(el('a', { class: 'button', href: 'safelens://alerts' }, t.open), connect));
+    show(tick, h1(t.done), p(ios ? t.doneWhy : t.doneOther), end(el('a', { class: 'button', href: 'safelens://alerts' }, t.open), connect));
   }
 
   addEventListener('hashchange', () => { settings = false; render(); });
