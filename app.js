@@ -3,7 +3,7 @@
   'use strict';
 
   /** Clé publique du serveur, si l'adresse de la page ne la donne pas. */
-  const DEFAULT_KEY = '';
+  const DEFAULT_KEY = 'BAEqZLs0gBYKXa6nS2IA6kKdsAegJbY3Nb42riGLhjArv_h1CDYZCMg9T4HsMRzwJMVYoJIMwRu4nSZVeDV3R2Q';
 
   const TEXTS = {
     fr: {
