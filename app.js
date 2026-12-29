@@ -159,8 +159,9 @@
     if (!able) return show(h1(t.old), p(ios ? t.oldIos : t.oldOther));
     if (Notification.permission === 'denied') return show(h1(t.denied), p(ios ? t.deniedIos : t.deniedOther));
     if (!key) return show(h1(t.fromApp), p(t.fromAppWhy));
-    const reg = await ready;
-    const sub = reg && Notification.permission === 'granted' ? await reg.pushManager.getSubscription() : null;
+    // Sans accord, il n'y a rien à attendre : le bouton s'affiche tout de suite.
+    const reg = Notification.permission === 'granted' ? await ready : null;
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
     if (!sub || !sameKey(sub)) {
       return show(h1(t.allow), p(t.allowWhy), failed ? p(t.failed, 'error') : null, p(t.private, 'muted small'), end(el('button', { class: 'button', type: 'button', id: 'allow', on: subscribe }, t.allowButton)));
     }

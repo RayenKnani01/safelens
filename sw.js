@@ -1,5 +1,5 @@
 // Garde la page pour l'ouvrir sans réseau, et affiche les alertes sur les téléphones qui ne le font pas d'eux-mêmes.
-const CACHE = 'alertes-3';
+const CACHE = 'alertes-4';
 const FILES = ['./', 'app.js', 'style.css', 'logo.svg', 'logo-white.svg', 'icon-180.png', 'icon-192.png', 'fr.webmanifest', 'ar.webmanifest', 'en.webmanifest'];
 
 self.addEventListener('install', (e) => {
