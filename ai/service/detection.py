@@ -1,4 +1,4 @@
-"""Détection des dangers sur une photo (YOLO11 entraîné sur les 8 classes SafeLens)."""
+"""Détection des dangers sur une photo (YOLO11 entraîné sur les 8 classes DerrickSafe)."""
 from __future__ import annotations
 
 import logging

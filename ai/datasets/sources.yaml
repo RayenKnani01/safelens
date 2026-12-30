@@ -1,4 +1,4 @@
-# Jeux de données utilisés pour entraîner le détecteur SafeLens (téléchargés sans compte, depuis Hugging Face).
+# Jeux de données utilisés pour entraîner le détecteur DerrickSafe (téléchargés sans compte, depuis Hugging Face).
 # Citer chaque jeu dans le rapport de PFE. Script : ai/scripts/download_datasets.py
 datasets:
   - name: hardhat
