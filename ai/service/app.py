@@ -1,5 +1,5 @@
 """
-Service IA SafeLens — transcription vocale (Whisper via faster-whisper).
+Service IA DerrickSafe — transcription vocale (Whisper via faster-whisper).
 
     uvicorn app:app --port 8001
 
@@ -115,7 +115,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="SafeLens AI", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="DerrickSafe AI", version="0.1.0", lifespan=lifespan)
 
 
 @app.get("/health")

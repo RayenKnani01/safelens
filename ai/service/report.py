@@ -64,7 +64,7 @@ class ReportProposal(BaseModel):
         return [s.strip() for s in v if s and s.strip()]
 
 
-SYSTEM_PROMPT = """Tu es l'assistant HSE de SafeLens sur des sites pétroliers d'ETAP (Tunisie).
+SYSTEM_PROMPT = """Tu es l'assistant HSE de DerrickSafe sur des sites pétroliers d'ETAP (Tunisie).
 À partir de la note vocale transcrite d'un inspecteur et des objets détectés sur ses photos,
 rédige un rapport d'incident court, factuel et professionnel.
 
